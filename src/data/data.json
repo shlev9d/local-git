@@ -1,7 +1,7 @@
 {
   "1": {
-    "title": "Мостовая улица, 35",
-    "link": "Мостовая улица, 35",
+    "title": "Гродненский областной драматический театр",
+    "link": "https://yandex.by/maps/-/CXqwE8i5",
     "images": [
       {
         "link": "icons/1-Костел Рождества Девы Марии (фото 1920г).jpg",
@@ -40,15 +40,15 @@
     ]
   },
   "2": {
-    "title": "Замковая улица",
-    "link": "Замковая улица",
+    "title": "Давид Городенский",
+    "link": "https://yandex.by/maps/-/CXqwiIYb",
     "images": [],
     "description": null,
     "links": []
   },
   "3": {
-    "title": "квартал Исторический Центр",
-    "link": "квартал Исторический Центр",
+    "title": "Старый замок",
+    "link": "https://yandex.by/maps/-/CXqwIYoV",
     "images": [
       {
         "link": "icons/5-Реконструкция замка в XII—XIII веках. Согласно советскому историку, археологу Раппопорту.jpg",
@@ -83,15 +83,8 @@
     ]
   },
   "4": {
-    "title": "Замковая улица, 20",
-    "link": "Замковая улица, 20",
-    "images": [],
-    "description": null,
-    "links": []
-  },
-  "5": {
-    "title": "Замковая улица, 19А",
-    "link": "Замковая улица, 19А",
+    "title": "Новый замок",
+    "link": "https://yandex.by/maps/-/CXqwI-Zf",
     "images": [
       {
         "link": "icons/8-Главные ворота и вход в Новый гродненский замок в XVIII веке (реконструкция)..jpg",
@@ -121,28 +114,36 @@
       }
     ]
   },
+  "5": {
+    "title": "Музей истории пожарной службы",
+    "link": "https://yandex.by/maps/-/CXqwMN19",
+    "images": [],
+    "description": null,
+    "links": []
+  },
   "6": {
-    "title": "Замковая улица, 16",
-    "link": "Замковая улица, 16",
+    "title": "Гродненский государственный музей истории религии",
+    "link": "https://yandex.by/maps/-/CXqwQEkE",
     "images": [],
     "description": null,
     "links": []
   },
   "7": {
-    "title": "квартал Исторический Центр",
-    "link": "квартал Исторический Центр",
-    "images": [],
+    "title": "Фара Витовта",
+    "link": "https://yandex.by/maps/-/CXqwQ0l8",
+    "images": [
+      {
+        "link": "icons/10-Фара Витовта (1937).jpg",
+        "title": "Фара Витовта (1937)"
+      }
+    ],
     "description": null,
     "links": []
   },
   "8": {
     "title": "Советская площадь",
-    "link": "Советская площадь",
+    "link": "https://yandex.by/maps/-/CXqwU63a",
     "images": [
-      {
-        "link": "icons/10-Фара Витовта (1937).jpg",
-        "title": "Фара Витовта (1937)"
-      },
       {
         "link": "icons/11-Центр Гродно до 1918 года. На фото Свято-Софийский собор.jpg",
         "title": "Свято-Софийский собор, центр Гродно (до 1918)."
@@ -153,21 +154,21 @@
   },
   "9": {
     "title": "Советская улица, 6",
-    "link": "Советская улица, 6",
+    "link": "https://yandex.by/maps/-/CXqwYE-O",
     "images": [],
     "description": null,
     "links": []
   },
   "10": {
-    "title": "Советская улица",
-    "link": "Советская улица",
+    "title": "Аллея кино в Гродно",
+    "link": "https://yandex.by/maps/-/CXqwYBOa",
     "images": [],
     "description": null,
     "links": []
   },
   "11": {
-    "title": "улица Ожешко, 3",
-    "link": "улица Ожешко, 3",
+    "title": "Дворец вице-губернатора",
+    "link": "https://yandex.by/maps/-/CXqw4A~5",
     "images": [
       {
         "link": "icons/12-Партрэт Антонія Тызэнгаўза (1801-40).jpg",
@@ -182,15 +183,15 @@
     "links": []
   },
   "12": {
-    "title": "Телеграфная улица",
-    "link": "Телеграфная улица",
+    "title": "Элиза Ожешко",
+    "link": "https://yandex.by/maps/-/CXqwaOzu",
     "images": [],
     "description": null,
     "links": []
   },
   "13": {
-    "title": "улица Ожешко",
-    "link": "улица Ожешко",
+    "title": "Зодчий Городницы",
+    "link": "https://yandex.by/maps/-/CXqwaXJH",
     "images": [
       {
         "link": "icons/13-Медицинская академия, палац Чацьвярцінскі_(N._Orda,_1861-69).jpg",
@@ -201,8 +202,8 @@
     "links": []
   },
   "14": {
-    "title": "площадь Ленина",
-    "link": "площадь Ленина",
+    "title": "В.И. Ленин",
+    "link": "https://yandex.by/maps/-/CXqweNPa",
     "images": [],
     "description": null,
     "links": []
