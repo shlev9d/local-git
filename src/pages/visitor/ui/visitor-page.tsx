@@ -2,8 +2,8 @@ import Alert from '@mui/material/Alert'
 import Container from '@mui/material/Container'
 import Typography from '@mui/material/Typography'
 import { useParams } from 'react-router-dom'
-import { getExcursion, isExcursionRunning } from '@entities/excursion'
-import { getSortedPlaces } from '@entities/place'
+import { getExcursion, isExcursionRunning } from '@entities/excursion/model'
+import { getSortedPlaces } from '@entities/place/lib'
 import { ExcursionViewer } from '@widgets/excursion-viewer'
 
 export function VisitorPage() {

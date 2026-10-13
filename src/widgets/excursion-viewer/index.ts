@@ -1,1 +1,1 @@
-export { ExcursionViewer } from './ui/excursion-viewer'
+export { ExcursionViewer } from './ui'

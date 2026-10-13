@@ -26,17 +26,15 @@ import {
   getExcursion,
   saveExcursion,
   type Excursion,
-} from '@entities/excursion'
+} from '@entities/excursion/model'
 import {
   assetUrl,
   createEmptyPlace,
   getSortedPlaces,
   nextPlaceId,
-  type Place,
-  type PlaceImage,
-  type UsefulLink,
-} from '@entities/place'
-import { filesToPlaceImages } from '@features/upload-image'
+} from '@entities/place/lib'
+import type { Place, PlaceImage, UsefulLink } from '@entities/place/model'
+import { filesToPlaceImages } from '@features/upload-image/model'
 import {
   estimateDataUrlBytes,
   formatBytes,

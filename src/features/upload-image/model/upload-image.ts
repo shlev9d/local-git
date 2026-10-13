@@ -1,4 +1,4 @@
-import type { PlaceImage } from '@entities/place'
+import type { PlaceImage } from '@entities/place/model'
 import { compressImageToDataUrl } from '@shared/lib/compress-image'
 
 export function titleFromFileName(name: string): string {

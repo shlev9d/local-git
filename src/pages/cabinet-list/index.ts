@@ -1,1 +1,1 @@
-export { CabinetListPage } from './ui/cabinet-list-page'
+export { CabinetListPage } from './ui'

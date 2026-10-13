@@ -1,32 +1,38 @@
 ---
-description: Контекст проекта «Музы Зильбера» — читать и дополнять CONTEXT.md
+description: Контекст «Музы Зильбера» — CONTEXT.md, доки, запреты
 alwaysApply: true
 ---
 
 # Проект «Музы Зильбера»
 
-Перед работой по проекту читай корневой файл **`CONTEXT.md`** — стек, маршруты, модель данных, кабинет, visitor, договорённости и история.
+Перед работой читай **`CONTEXT.md`**. Архитектура FSD — **`.cursor/ARCHITECTURE.md`**.
 
 ## Обязанности агента
 
-- При значимых изменениях (данные, UI, деплой, архитектура, новые договорённости) **дополняй `CONTEXT.md`** и пункт в «История изменений» с датой.
-- Отвечай пользователю на русском, если он пишет по-русски.
-- Не коммить и не пушь без явной просьбы пользователя.
-
-## Данные (актуально)
-
-- Экскурсии и флаг «запущена»: `localStorage` через `@entities/excursion`.
-- Seed: `entities/excursion/model/seed-data.json`.
+- Значимые изменения → обнови `CONTEXT.md` (разделы + история с датой).
+- Смена слоёв / импортов / public API → обнови `.cursor/ARCHITECTURE.md`.
+- Отвечай по-русски, если пользователь пишет по-русски.
+- Не коммить и не пушь без просьбы.
 - Не восстанавливай удалённые промежуточные JSON/docx без запроса.
 - Ключи localStorage не менять без явной миграции данных.
 
-## Архитектура
+## Источники правды
 
-- FSD lite: `app` → `pages` → `widgets` → `features` → `entities` → `shared`.
-- Правила: [fsd.mdc](fsd.mdc), [docs.mdc](docs.mdc), [typescript-react.mdc](typescript-react.mdc).
-- Карта слоёв: [ARCHITECTURE.md](../ARCHITECTURE.md).
-- Импорты через aliases `@app`…`@shared`; public API slice — `index.ts`.
+| Файл | Зачем |
+|---|---|
+| `CONTEXT.md` | продукт, маршруты, данные, история |
+| `.cursor/ARCHITECTURE.md` | FSD-шаблон, слои, импорты |
+| `.cursor/rules/fsd.mdc` | правила размещения кода |
+| `.cursor/rules/typescript-react.mdc` | стиль TS/React/MUI |
 
-## Не переносить из других репо
+В доках — **что/зачем**, не список хуков и внутренних путей.
 
-Не применять паттерны Nemesis/mall «как есть»: Redux/saga, Three.js, `injectInto`, `apps/` plural, Miro.
+Термины: экскурсия, точка, запуск (running), кабинет, посетитель (`/e/:id`).
+
+## Данные
+
+- `@entities/excursion` — CRUD + running; seed в `model/seed-data.json`.
+
+## Не из Nemesis
+
+Redux, saga, Three.js, `injectInto`, второй `apps/*` без нужды.

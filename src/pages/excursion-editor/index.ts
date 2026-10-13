@@ -1,1 +1,1 @@
-export { ExcursionEditorPage } from './ui/excursion-editor-page'
+export { ExcursionEditorPage } from './ui'

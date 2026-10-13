@@ -13,7 +13,7 @@ import {
   DEMO_PASSWORD,
   isCabinetAuthenticated,
   loginCabinet,
-} from '@features/auth'
+} from '@features/auth/model'
 
 export function LoginPage() {
   const navigate = useNavigate()

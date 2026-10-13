@@ -1,1 +1,1 @@
-export { PlaceSection } from './ui/place-section'
+export { PlaceSection } from './ui'

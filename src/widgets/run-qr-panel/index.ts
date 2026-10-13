@@ -1,1 +1,1 @@
-export { RunQrPanel } from './ui/run-qr-panel'
+export { RunQrPanel } from './ui'

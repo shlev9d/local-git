@@ -4,5 +4,5 @@ export {
   isCabinetAuthenticated,
   loginCabinet,
   logoutCabinet,
-} from './model/auth'
-export { RequireAuth } from './ui/require-auth'
+} from './model'
+export { RequireAuth } from './ui'

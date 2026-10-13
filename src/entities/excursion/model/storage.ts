@@ -1,6 +1,7 @@
-import { createEmptyPlace, type PlacesData } from '@entities/place'
-import type { Excursion } from './types'
+import { createEmptyPlace } from '@entities/place/lib'
+import type { PlacesData } from '@entities/place/model'
 import placesData from './seed-data.json'
+import type { Excursion } from './types'
 
 const EXCURSIONS_KEY = 'musy.excursions'
 const SEEDED_KEY = 'musy.excursions.seeded'

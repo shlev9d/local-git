@@ -1,6 +1,7 @@
 import { Box, Stack, Typography } from '@mui/material'
 import { useState } from 'react'
-import { assetUrl, type PlaceImage } from '@entities/place'
+import { assetUrl } from '@entities/place/lib'
+import type { PlaceImage } from '@entities/place/model'
 import { ImageViewer } from './image-viewer'
 
 type Props = {

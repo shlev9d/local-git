@@ -18,4 +18,5 @@ npm run dev
 
 ## Контекст для разработки
 
-Подробности проекта, данные, ссылки и история изменений — в [`CONTEXT.md`](./CONTEXT.md).
+- Продукт: [`CONTEXT.md`](./CONTEXT.md)
+- FSD: [`.cursor/ARCHITECTURE.md`](./.cursor/ARCHITECTURE.md)

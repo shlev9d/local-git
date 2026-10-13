@@ -10,7 +10,8 @@ import ListItemText from '@mui/material/ListItemText'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import { useEffect, useState } from 'react'
-import { placeAnchorId, type PlaceEntry } from '@entities/place'
+import { placeAnchorId } from '@entities/place/lib'
+import type { PlaceEntry } from '@entities/place/model'
 
 const ROUTE_MAP_URL = 'https://yandex.ru/maps/-/CXqJZHy-'
 

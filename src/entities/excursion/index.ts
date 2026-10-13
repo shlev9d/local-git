@@ -1,4 +1,4 @@
-export type { Excursion } from './model/types'
+export type { Excursion } from './model'
 export {
   createExcursion,
   getExcursion,
@@ -7,6 +7,7 @@ export {
   listExcursions,
   removeExcursion,
   saveExcursion,
-  startExcursionRun,
-  stopExcursionRun,
-} from './model/storage'
+  startExcursion,
+  stopExcursion,
+} from './model'
+export { visitorUrl } from './lib'

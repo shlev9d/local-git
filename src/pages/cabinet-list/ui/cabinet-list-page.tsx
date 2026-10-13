@@ -11,17 +11,15 @@ import { useState } from 'react'
 import { Link as RouterLink, useNavigate } from 'react-router-dom'
 import {
   createExcursion,
+  getRunningExcursionId,
   listExcursions,
   removeExcursion,
-  type Excursion,
-} from '@entities/excursion'
-import { logoutCabinet } from '@features/auth'
-import {
-  getRunningExcursionId,
   startExcursion,
   stopExcursion,
   visitorUrl,
-} from '@features/start-excursion'
+  type Excursion,
+} from '@entities/excursion'
+import { logoutCabinet } from '@features/auth/model'
 import { RunQrPanel } from '@widgets/run-qr-panel'
 
 function formatUpdatedAt(iso: string): string {

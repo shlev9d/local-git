@@ -1,1 +1,1 @@
-export { VisitorPage } from './ui/visitor-page'
+export { VisitorPage } from './ui'

@@ -1,5 +1,5 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
-import { RequireAuth } from '@features/auth'
+import { RequireAuth } from '@features/auth/ui'
 import { CabinetListPage } from '@pages/cabinet-list'
 import { ExcursionEditorPage } from '@pages/excursion-editor'
 import { LoginPage } from '@pages/login'

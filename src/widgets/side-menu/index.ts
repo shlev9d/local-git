@@ -1,1 +1,1 @@
-export { SideMenu } from './ui/side-menu'
+export { SideMenu } from './ui'

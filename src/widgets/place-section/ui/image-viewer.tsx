@@ -17,7 +17,8 @@ import {
   type PointerEvent as ReactPointerEvent,
   type WheelEvent as ReactWheelEvent,
 } from 'react'
-import { assetUrl, type PlaceImage } from '@entities/place'
+import { assetUrl } from '@entities/place/lib'
+import type { PlaceImage } from '@entities/place/model'
 
 type Props = {
   image: PlaceImage | null

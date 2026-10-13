@@ -4,7 +4,7 @@ export type {
   PlaceImage,
   PlacesData,
   UsefulLink,
-} from './model/types'
+} from './model'
 export {
   assetUrl,
   createEmptyPlace,
@@ -12,4 +12,4 @@ export {
   isExternalUrl,
   nextPlaceId,
   placeAnchorId,
-} from './lib/places'
+} from './lib'

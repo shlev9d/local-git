@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
-import { isCabinetAuthenticated } from '../model/auth'
+import { isCabinetAuthenticated } from '../model'
 
 type Props = {
   children: ReactNode

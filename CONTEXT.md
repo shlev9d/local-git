@@ -49,21 +49,22 @@ npm run build
 Git-автор для этого репо (локально): `shlev9d` / `shlev9d@gmail.com`.  
 SSH-ключ для GitHub: `~/.ssh/id_ed25519_github` (комментарий `shlev9d@gmail.com`).
 
-## Структура приложения (FSD)
+## Структура приложения (FSD-шаблон)
 
 ```
 src/
-  main.tsx
+  main.tsx             # @app/index
   app/                 # тема, маршруты
   pages/               # login, cabinet-list, excursion-editor, visitor
   widgets/             # excursion-viewer, place-section, side-menu, run-qr-panel
-  features/            # auth, start-excursion, upload-image
-  entities/            # excursion (CRUD + running + seed), place
+  features/            # auth, upload-image
+  entities/            # excursion, place
   shared/lib/          # compress-image
-public/icons/          # seed-картинки (пути icons/...)
+public/icons/
 ```
 
-Aliases: `@app`, `@pages`, `@widgets`, `@features`, `@entities`, `@shared`.  
+Aliases: `@app/*` … `@shared/*`. Импорты: `@layer/slice` или `@layer/slice/segment`.  
+Каждый slice: `index.ts` + segment `ui|model|lib/index.ts`.  
 См. [`.cursor/ARCHITECTURE.md`](.cursor/ARCHITECTURE.md).
 
 ## Кабинет экскурсовода
@@ -89,9 +90,9 @@ type Excursion = {
 ```
 
 Редактор: название, общее время, CRUD точек (порядок ↑↓), у точки — title, карта, description, images, links.  
-Фото: загрузка → `@features/upload-image` + `@shared/lib/compress-image` (max 1280px, WebP/JPEG) → `data:` URL.  
-«Запустить» → `@features/start-excursion` + widget `run-qr-panel`. «Отзывы» — disabled.  
-Лимит: localStorage (~5 МБ); при переполнении редактор показывает ошибку сохранения.
+Фото: `@features/upload-image` + `@shared/lib/compress-image` → `data:` URL.  
+«Запустить» → `@entities/excursion` (`startExcursion`) + `@widgets/run-qr-panel`. «Отзывы» — disabled.  
+Лимит: localStorage (~5 МБ).
 
 ## Модель данных (seed / Place)
 
@@ -150,21 +151,35 @@ https://yandex.ru/maps/-/CXqJZHy-
 - Исходные `.docx` (содержание и шпора)
 - Шаблонный `public/icons.svg`
 
-## Правила агента и архитектура
+## Правила агента и архитектура (нужное)
 
-| Путь | Назначение |
+| Путь | Зачем |
 |---|---|
-| `.cursor/rules/` | `project-context`, `fsd`, `docs`, `typescript-react` |
-| `.cursor/skills/` | `fsd`, `code-colocation` |
-| `.cursor/ARCHITECTURE.md` | актуальная карта FSD-слоёв |
+| `CONTEXT.md` | продукт и история |
+| `.cursor/ARCHITECTURE.md` | FSD-шаблон |
+| `.cursor/rules/project-context.mdc` | always: читать CONTEXT |
+| `.cursor/rules/fsd.mdc` | куда класть код |
+| `.cursor/rules/typescript-react.mdc` | стиль TS/React |
+| `.cursor/skills/fsd` | чеклист агента |
+| `entities/*/README.md`, `features/auth/README.md` | примеры slice-доки |
 
 ## История изменений
 
+### 2026-10-13 — чистка агентских доков
+
+- Удалены дубли: `docs.mdc`, skill `code-colocation`, лишние slice README.
+- Оставлен минимальный набор для FSD-шаблона.
+
+### 2026-10-13 — FSD-шаблон (выравнивание)
+
+- Segment public API (`ui|model|lib/index.ts`); aliases только `@layer/*`.
+- Убран facade `features/start-excursion`; running + `visitorUrl` в entity.
+- README на ключевых slices; ARCHITECTURE как эталон импортов.
+
 ### 2026-10-13 — миграция на FSD
 
-- `src/` разложен по слоям FSD lite; aliases `@app`…`@shared`.
-- Entity `excursion` / `place`; features auth, start-excursion, upload-image; widgets longread + QR.
-- Удалены `cabinet/`, `components/`, плоские `App.tsx` / `types.ts` / `utils/` / `data/`.
+- `src/` по слоям FSD; entity excursion/place; features auth, upload-image; widgets.
+- Удалены `cabinet/`, `components/`, плоские App/types/utils/data.
 - Ключи localStorage без изменений.
 
 ### 2026-10-13 — правила и skills под проект

@@ -1,7 +1,7 @@
 import Link from '@mui/material/Link'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
-import type { UsefulLink } from '@entities/place'
+import type { UsefulLink } from '@entities/place/model'
 
 type Props = {
   links: UsefulLink[]

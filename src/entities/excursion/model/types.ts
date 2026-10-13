@@ -1,4 +1,4 @@
-import type { PlacesData } from '@entities/place'
+import type { PlacesData } from '@entities/place/model'
 
 export type Excursion = {
   id: string

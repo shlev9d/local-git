@@ -1,84 +1,61 @@
 ---
-description: FSD v2.1 lite для «Муз Зильбера» — pages-first, слои на будущее, без Redux/3D
+description: FSD v2.1 шаблон «Музы Зильбера» — слои, segment API, pages-first
 alwaysApply: false
 ---
 
-# FSD (lite) — «Музы Зильбера»
+# FSD — шаблон проекта
 
-Ориентир на Feature-Sliced Design v2.1. Код **уже** разложен по слоям — правило задаёт, куда класть новое (pages-first).
+Карта: [ARCHITECTURE.md](../ARCHITECTURE.md). Skill: `.cursor/skills/fsd`.
 
-## Целевая иерархия
+## Слои
 
 ```
 app → pages → widgets → features → entities → shared
 ```
 
-| Слой | Когда появится | Примеры для этого продукта |
-|---|---|---|
-| `app` | при FSD-миграции | `App`, router, `ThemeProvider` |
-| `pages` | при FSD-миграции | login, cabinet-list, excursion-editor, visitor |
-| `widgets` | при повторном использовании блока | SideMenu, QR-run panel, PlaceSection-блок |
-| `features` | при повторном user-action | auth, start-session, upload-image |
-| `entities` | при переиспользовании домена | excursion, place, session |
-| `shared` | утилиты/UI без бизнес-логики | `compressImage`, theme helpers, api-клиент (позже Supabase) |
+Один SPA → `app/` (не Nemesis-`apps/`). Без Redux/saga/Three.
 
-Импорт только **снизу вверх**. Cross-import сущностей — через явный `@x`, когда появятся entities.
+Импорт только **снизу вверх**. Widget→widget допустим для композиции UI.
 
-## Pages first (главное)
+## Каркас slice
 
-**Держи код там, где он используется. Выноси только при реальном переиспользовании.**
+```
+my-slice/
+  README.md       # что / зачем (образцы: excursion, place, auth)
+  index.ts        # export from './ui' | './model' | './lib'
+  ui/index.ts     # segment public API
+  model/index.ts
+  lib/index.ts
+```
 
-Оставить в page / рядом с экраном:
+Снаружи: `@features/auth/ui` или `@features/auth` (barrel).  
+Не: `@features/auth/ui/require-auth`.  
+Внутри slice: относительные импорты.
 
-- форма и валидация одного экрана
-- UI, нужный только здесь
-- локальный state экрана
+## Aliases
 
-Вынести:
+Только wildcard: `@app/*`, `@pages/*`, `@widgets/*`, `@features/*`, `@entities/*`, `@shared/*`.  
+Entry: `import { App } from '@app/index'`.
 
-- → `shared` — инфраструктура (форматтер, compress, UI-примитив)
-- → `entities` — модель домена, нужная нескольким features/pages
-- → `features` — законченное действие пользователя в нескольких местах
+## Pages-first
 
-## Доменные границы
+Держи код у одного экрана. Выноси при **втором** реальном потребителе:
 
-| Слой | Путь |
-|---|---|
-| Экскурсии + running | `@entities/excursion` |
-| Точки маршрута | `@entities/place` |
-| Auth | `@features/auth` |
-| Старт / visitor URL | `@features/start-excursion` |
-| Загрузка фото | `@features/upload-image` |
-| Longread / QR UI | `@widgets/*` |
-| Экраны | `@pages/*` |
-| Тема / router | `@app` |
-| Compress | `@shared/lib/compress-image` |
-
-## Именование
-
-- Папки и файлы: `kebab-case` (`excursion-editor-page.tsx`)
-- Компоненты: `PascalCase`
-- Хуки: `use-*.ts` / `useXxx`
-- У slice — `index.ts` public API; снаружи не импортировать внутренности сегмента
+- → `shared` — инфраструктура
+- → `entities` — домен
+- → `features` — законченное user-action (не pass-through entity)
 
 ## Anti-patterns
 
 | Не делать | Вместо |
 |---|---|
-| Выносить entity/feature «на будущее» с одним потребителем | Оставить в page |
-| Тащить Redux/saga/Three «как в Nemesis» | Нет store — не добавлять без решения |
-| Big-bang всего `src/` в FSD за один PR | Вертикальный слайс (например `excursion` + visitor) |
-| Бизнес-логика «запущена ли экскурсия» в shared | `entities/session` или feature start |
+| Feature = re-export entity | Вызывать entity из page/widget |
+| Пустые `api/` / `providers/` | Добавлять при появлении кода |
+| Deep import файла сегмента | Segment `index.ts` |
+| Big-bang ради слоёв | Вертикальный срез |
 
-## Решение «куда положить»
+## Именование
 
-```
-1. Только один экран?     → рядом с page / в cabinet|pages
-2. Инфраструктура?        → utils / позже shared
-3. Действие в 2+ местах?  → feature (когда слой появится)
-4. Домен в 2+ features?   → entity
-5. Router/theme/providers → app
-```
-
-Подробный целевой скелет: [ARCHITECTURE.md](../ARCHITECTURE.md).  
-Операционный чеклист агента: skill `fsd` в `.cursor/skills/fsd`.
+- Папки/файлы: `kebab-case`
+- Компоненты: `PascalCase`
+- Хуки: `use-*.ts`
