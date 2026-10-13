@@ -1,0 +1,32 @@
+---
+description: Контекст проекта «Музы Зильбера» — читать и дополнять CONTEXT.md
+alwaysApply: true
+---
+
+# Проект «Музы Зильбера»
+
+Перед работой по проекту читай корневой файл **`CONTEXT.md`** — стек, маршруты, модель данных, кабинет, visitor, договорённости и история.
+
+## Обязанности агента
+
+- При значимых изменениях (данные, UI, деплой, архитектура, новые договорённости) **дополняй `CONTEXT.md`** и пункт в «История изменений» с датой.
+- Отвечай пользователю на русском, если он пишет по-русски.
+- Не коммить и не пушь без явной просьбы пользователя.
+
+## Данные (актуально)
+
+- Экскурсии и флаг «запущена»: `localStorage` через `@entities/excursion`.
+- Seed: `entities/excursion/model/seed-data.json`.
+- Не восстанавливай удалённые промежуточные JSON/docx без запроса.
+- Ключи localStorage не менять без явной миграции данных.
+
+## Архитектура
+
+- FSD lite: `app` → `pages` → `widgets` → `features` → `entities` → `shared`.
+- Правила: [fsd.mdc](fsd.mdc), [docs.mdc](docs.mdc), [typescript-react.mdc](typescript-react.mdc).
+- Карта слоёв: [ARCHITECTURE.md](../ARCHITECTURE.md).
+- Импорты через aliases `@app`…`@shared`; public API slice — `index.ts`.
+
+## Не переносить из других репо
+
+Не применять паттерны Nemesis/mall «как есть»: Redux/saga, Three.js, `injectInto`, `apps/` plural, Miro.

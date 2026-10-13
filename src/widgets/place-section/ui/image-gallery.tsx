@@ -1,8 +1,7 @@
 import { Box, Stack, Typography } from '@mui/material'
 import { useState } from 'react'
-import type { PlaceImage } from '../types'
-import { assetUrl } from '../utils/places'
-import { ImageViewer } from './ImageViewer'
+import { assetUrl, type PlaceImage } from '@entities/place'
+import { ImageViewer } from './image-viewer'
 
 type Props = {
   images: PlaceImage[]
@@ -16,8 +15,8 @@ export function ImageGallery({ images }: Props) {
   return (
     <>
       <Stack spacing={2.5}>
-        {images.map((image) => (
-          <Box key={image.link} component="figure" sx={{ m: 0 }}>
+        {images.map((image, index) => (
+          <Box key={`${index}-${image.title}`} component="figure" sx={{ m: 0 }}>
             <Box
               component="img"
               src={assetUrl(image.link)}

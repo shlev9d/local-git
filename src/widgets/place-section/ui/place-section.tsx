@@ -4,10 +4,9 @@ import IconButton from '@mui/material/IconButton'
 import Stack from '@mui/material/Stack'
 import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
-import type { Place } from '../types'
-import { isExternalUrl, placeAnchorId } from '../utils/places'
-import { ImageGallery } from './ImageGallery'
-import { UsefulLinks } from './UsefulLinks'
+import { isExternalUrl, placeAnchorId, type Place } from '@entities/place'
+import { ImageGallery } from './image-gallery'
+import { UsefulLinks } from './useful-links'
 
 type Props = {
   id: string
@@ -74,7 +73,11 @@ export function PlaceSection({ id, place, index }: Props) {
         <ImageGallery images={place.images} />
 
         {place.description ? (
-          <Typography variant="body1" color="text.secondary" sx={{ lineHeight: 1.7 }}>
+          <Typography
+            variant="body1"
+            color="text.secondary"
+            sx={{ lineHeight: 1.7 }}
+          >
             {place.description}
           </Typography>
         ) : null}

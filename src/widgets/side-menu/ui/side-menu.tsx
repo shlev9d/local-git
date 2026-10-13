@@ -10,8 +10,7 @@ import ListItemText from '@mui/material/ListItemText'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import { useEffect, useState } from 'react'
-import type { PlaceEntry } from '../types'
-import { placeAnchorId } from '../utils/places'
+import { placeAnchorId, type PlaceEntry } from '@entities/place'
 
 const ROUTE_MAP_URL = 'https://yandex.ru/maps/-/CXqJZHy-'
 
@@ -132,7 +131,11 @@ export function SideMenu({ places }: Props) {
           overflow: 'hidden',
         }}
       >
-        <MenuContent places={places} activeId={activeId} onNavigate={() => undefined} />
+        <MenuContent
+          places={places}
+          activeId={activeId}
+          onNavigate={() => undefined}
+        />
       </Box>
 
       <IconButton

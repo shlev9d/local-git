@@ -1,0 +1,32 @@
+---
+description: TypeScript и React стиль для «Муз Зильбера» (MUI, без Redux)
+globs: "**/*.{ts,tsx}"
+alwaysApply: false
+---
+
+# TypeScript & React
+
+## TypeScript
+
+- `any` запрещён; при необходимости — `unknown` и сужение.
+- `const` по умолчанию; `let` только при переназначении.
+- Early return вместо глубокой вложенности.
+- Предпочитать вывод типов; явный return type — для публичных контрактов.
+- Top-level функции: `function name()`; обработчики в компонентах — `const handleXxx = () => {}`.
+- Для чисел: `Number(x)`, не унарный `+x`.
+- Объектные контракты домена: можно `type` (как в `src/types.ts`) или `interface` — не смешивать без причины в одном модуле.
+
+## React + MUI
+
+- Стек: React 19, MUI v9, Emotion. System-props вроде `alignItems` на `Stack` — через `sx` (как в существующем коде).
+- Не добавлять `useMemo` / `useCallback` по умолчанию — только при измеренной нужде или явной стабильности зависимостей.
+- Не использовать `React.FC` как обязательный стиль; обычные `function Component(props: Props)`.
+- `sx` с **более чем 4** свойствами → вынести в `styled()` или константу стилей рядом.
+- **Более 3** `styled()` в модуле → файл `*.styled.ts(x)`, экспорт через один объект `Styled` при желании.
+- a11y: `aria-*`, `alt`, Enter/Space на `role="button"`.
+- Иконки MUI — точечный импорт (`@mui/icons-material/Name`).
+
+## Не из Nemesis
+
+- Нет `useDispatch` / `useAction` / saga / `injectInto`.
+- Нет требования Webpack/Docker/Three.js.
