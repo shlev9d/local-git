@@ -1,0 +1,61 @@
+---
+description: FSD v2.1 шаблон «Музы Зильбера» — слои, segment API, pages-first
+alwaysApply: false
+---
+
+# FSD — шаблон проекта
+
+Карта: [ARCHITECTURE.md](../ARCHITECTURE.md). Skill: `.cursor/skills/fsd`.
+
+## Слои
+
+```
+app → pages → widgets → features → entities → shared
+```
+
+Один SPA → `app/` (не Nemesis-`apps/`). Без Redux/saga/Three.
+
+Импорт только **снизу вверх**. Widget→widget допустим для композиции UI.
+
+## Каркас slice
+
+```
+my-slice/
+  README.md       # что / зачем (образцы: excursion, place, auth)
+  index.ts        # export from './ui' | './model' | './lib'
+  ui/index.ts     # segment public API
+  model/index.ts
+  lib/index.ts
+```
+
+Снаружи: `@features/auth/ui` или `@features/auth` (barrel).  
+Не: `@features/auth/ui/require-auth`.  
+Внутри slice: относительные импорты.
+
+## Aliases
+
+Только wildcard: `@app/*`, `@pages/*`, `@widgets/*`, `@features/*`, `@entities/*`, `@shared/*`.  
+Entry: `import { App } from '@app/index'`.
+
+## Pages-first
+
+Держи код у одного экрана. Выноси при **втором** реальном потребителе:
+
+- → `shared` — инфраструктура
+- → `entities` — домен
+- → `features` — законченное user-action (не pass-through entity)
+
+## Anti-patterns
+
+| Не делать | Вместо |
+|---|---|
+| Feature = re-export entity | Вызывать entity из page/widget |
+| Пустые `api/` / `providers/` | Добавлять при появлении кода |
+| Deep import файла сегмента | Segment `index.ts` |
+| Big-bang ради слоёв | Вертикальный срез |
+
+## Именование
+
+- Папки/файлы: `kebab-case`
+- Компоненты: `PascalCase`
+- Хуки: `use-*.ts`

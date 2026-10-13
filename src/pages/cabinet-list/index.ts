@@ -1,0 +1,1 @@
+export { CabinetListPage } from './ui'

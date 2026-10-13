@@ -1,0 +1,66 @@
+# Архитектура — FSD-шаблон
+
+Продукт: [`CONTEXT.md`](../CONTEXT.md).  
+Правила: [`.cursor/rules/fsd.mdc`](rules/fsd.mdc).
+
+## Слои
+
+```
+app → pages → widgets → features → entities → shared
+```
+
+Один SPA → слой **`app/`** (не `apps/`). Redux/saga/Three не используем.
+
+```
+src/
+  main.tsx                 # import from '@app/index'
+  app/                     # theme, routes
+  pages/                   # login, cabinet-list, excursion-editor, visitor
+  widgets/                 # excursion-viewer, place-section, side-menu, run-qr-panel
+  features/                # auth, upload-image
+  entities/                # excursion, place
+  shared/lib/              # compress-image
+```
+
+## Каркас slice (эталон)
+
+```
+slice-name/
+  README.md              # что / зачем
+  index.ts               # тонкий barrel → './ui' | './model' | './lib'
+  ui/index.ts            # segment public API
+  model/index.ts
+  lib/index.ts           # при необходимости
+```
+
+## Импорты
+
+Aliases (как в Nemesis): только `@layer/*`.
+
+| Предпочтительно | Пример |
+|---|---|
+| Segment API | `@entities/excursion/model`, `@features/auth/ui` |
+| Slice barrel | `@widgets/run-qr-panel` |
+| Внутри slice | относительные пути (`../model`) |
+
+Не импортировать файлы внутри сегмента снаружи (`.../ui/require-auth` — плохо; `.../ui` — хорошо).
+
+## Pages-first
+
+Код одного экрана остаётся в page, пока нет второго потребителя.  
+Пример: толстый `excursion-editor`; наружу вынесен только `upload-image`.
+
+## Где что лежит
+
+| Ответственность | Slice |
+|---|---|
+| CRUD + running + visitorUrl | `@entities/excursion` |
+| Типы/хелперы точки | `@entities/place` |
+| Логин / RequireAuth | `@features/auth` |
+| Файл → PlaceImage | `@features/upload-image` |
+| Longread / QR UI | `@widgets/*` |
+| Экраны | `@pages/*` |
+| Тема, router | `@app` |
+| Compress | `@shared/lib/compress-image` |
+
+Не создавать feature-фасады над entity (pass-through). Не плодить пустые `api/` / `providers/`.

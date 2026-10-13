@@ -1,0 +1,62 @@
+import { Box, Stack, Typography } from '@mui/material'
+import { useState } from 'react'
+import { assetUrl } from '@entities/place/lib'
+import type { PlaceImage } from '@entities/place/model'
+import { ImageViewer } from './image-viewer'
+
+type Props = {
+  images: PlaceImage[]
+}
+
+export function ImageGallery({ images }: Props) {
+  const [active, setActive] = useState<PlaceImage | null>(null)
+
+  if (images.length === 0) return null
+
+  return (
+    <>
+      <Stack spacing={2.5}>
+        {images.map((image, index) => (
+          <Box key={`${index}-${image.title}`} component="figure" sx={{ m: 0 }}>
+            <Box
+              component="img"
+              src={assetUrl(image.link)}
+              alt={image.title}
+              loading="lazy"
+              onClick={() => setActive(image)}
+              role="button"
+              tabIndex={0}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                  event.preventDefault()
+                  setActive(image)
+                }
+              }}
+              sx={{
+                display: 'block',
+                width: '100%',
+                maxHeight: { xs: 280, sm: 420 },
+                objectFit: 'cover',
+                borderRadius: 1.5,
+                bgcolor: 'action.hover',
+                cursor: 'zoom-in',
+                transition: 'opacity 0.2s ease',
+                '&:hover': { opacity: 0.92 },
+              }}
+            />
+            <Typography
+              component="figcaption"
+              variant="body2"
+              color="text.secondary"
+              sx={{ mt: 1, px: 0.5 }}
+            >
+              {image.title}
+            </Typography>
+          </Box>
+        ))}
+      </Stack>
+
+      <ImageViewer image={active} onClose={() => setActive(null)} />
+    </>
+  )
+}

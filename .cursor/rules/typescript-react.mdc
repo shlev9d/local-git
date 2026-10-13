@@ -1,0 +1,18 @@
+---
+description: TypeScript и React стиль (MUI)
+globs: "**/*.{ts,tsx}"
+alwaysApply: false
+---
+
+# TypeScript & React
+
+- `any` запрещён; иначе `unknown` + сужение.
+- `const` по умолчанию; early return.
+- Top-level: `function name()`; в компонентах handlers `const handleXxx = () => {}`.
+- Числа: `Number(x)`.
+- Без `useMemo` / `useCallback` по умолчанию; без обязательного `React.FC`.
+- MUI: system-props (`alignItems` и т.п.) через `sx`.
+- `sx` > 4 свойств → `styled` или константа; > 3 styled в модуле → `*.styled.ts(x)`.
+- a11y: `aria-*`, `alt`, Enter/Space на `role="button"`.
+- Иконки: точечный импорт `@mui/icons-material/Name`.
+- Без Redux / saga / `injectInto`.
