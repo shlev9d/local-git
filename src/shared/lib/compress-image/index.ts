@@ -1,4 +1,5 @@
 export {
+  compressImageToBlob,
   compressImageToDataUrl,
   estimateDataUrlBytes,
   formatBytes,

@@ -13,20 +13,22 @@ import { useEffect, useState } from 'react'
 import { placeAnchorId } from '@entities/place/lib'
 import type { PlaceEntry } from '@entities/place/model'
 
-const ROUTE_MAP_URL = 'https://yandex.ru/maps/-/CXqJZHy-'
-
 type Props = {
   places: PlaceEntry[]
+  /** Опциональная ссылка на общий маршрут (из данных экскурсии, не хардкод) */
+  routeMapUrl?: string | null
 }
 
 function MenuContent({
   places,
   activeId,
   onNavigate,
+  routeMapUrl,
 }: {
   places: PlaceEntry[]
   activeId: string | null
   onNavigate: () => void
+  routeMapUrl?: string | null
 }) {
   return (
     <Stack sx={{ height: '100%', py: 2, px: 1.5 }} spacing={1}>
@@ -38,7 +40,7 @@ function MenuContent({
       </Typography>
 
       <List dense sx={{ flex: 1, overflow: 'auto', py: 0 }}>
-        {places.map(({ id, place }) => (
+        {places.map(({ id, place }, index) => (
           <ListItemButton
             key={id}
             component="a"
@@ -56,7 +58,7 @@ function MenuContent({
             }}
           >
             <ListItemText
-              primary={`${id}. ${place.title}`}
+              primary={`${index + 1}. ${place.title || 'Точка'}`}
               slotProps={{
                 primary: {
                   variant: 'body2',
@@ -68,23 +70,25 @@ function MenuContent({
         ))}
       </List>
 
-      <Button
-        component="a"
-        href={ROUTE_MAP_URL}
-        target="_blank"
-        rel="noopener noreferrer"
-        variant="outlined"
-        startIcon={<NearMeOutlinedIcon />}
-        fullWidth
-        sx={{ mt: 'auto' }}
-      >
-        Общий маршрут
-      </Button>
+      {routeMapUrl ? (
+        <Button
+          component="a"
+          href={routeMapUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          variant="outlined"
+          startIcon={<NearMeOutlinedIcon />}
+          fullWidth
+          sx={{ mt: 'auto' }}
+        >
+          Общий маршрут
+        </Button>
+      ) : null}
     </Stack>
   )
 }
 
-export function SideMenu({ places }: Props) {
+export function SideMenu({ places, routeMapUrl }: Props) {
   const [activeId, setActiveId] = useState<string | null>(places[0]?.id ?? null)
   const [mobileOpen, setMobileOpen] = useState(false)
 
@@ -135,6 +139,7 @@ export function SideMenu({ places }: Props) {
         <MenuContent
           places={places}
           activeId={activeId}
+          routeMapUrl={routeMapUrl}
           onNavigate={() => undefined}
         />
       </Box>
@@ -166,6 +171,7 @@ export function SideMenu({ places }: Props) {
         <MenuContent
           places={places}
           activeId={activeId}
+          routeMapUrl={routeMapUrl}
           onNavigate={() => setMobileOpen(false)}
         />
       </Drawer>

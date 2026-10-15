@@ -2,8 +2,8 @@ import type { Place, PlaceEntry, PlacesData } from '../model/types'
 
 export function getSortedPlaces(data: PlacesData): PlaceEntry[] {
   return Object.entries(data)
-    .sort(([a], [b]) => Number(a) - Number(b))
     .map(([id, place]) => ({ id, place }))
+    .sort((a, b) => a.place.sortOrder - b.place.sortOrder)
 }
 
 export function placeAnchorId(id: string): string {
@@ -26,20 +26,27 @@ export function isExternalUrl(value: string): boolean {
   return /^https?:\/\//i.test(value)
 }
 
-export function createEmptyPlace(): Place {
+export function createEmptyPlace(sortOrder = 0): Place {
   return {
     title: '',
     link: '',
     images: [],
     description: null,
     links: [],
+    sortOrder,
   }
 }
 
-export function nextPlaceId(places: PlacesData): string {
-  const max = Object.keys(places).reduce((acc, key) => {
-    const n = Number(key)
-    return Number.isFinite(n) ? Math.max(acc, n) : acc
-  }, 0)
-  return String(max + 1)
+/** Новый id точки (uuid) */
+export function nextPlaceId(): string {
+  return crypto.randomUUID()
+}
+
+export function nextSortOrder(places: PlacesData): number {
+  return (
+    Object.values(places).reduce(
+      (max, place) => Math.max(max, place.sortOrder),
+      -1,
+    ) + 1
+  )
 }

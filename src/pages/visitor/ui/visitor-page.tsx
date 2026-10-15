@@ -103,6 +103,7 @@ export function VisitorPage() {
       title={excursion.title}
       subtitle={`${excursion.durationMinutes} мин · ${places.length} точек`}
       places={places}
+      routeMapUrl={excursion.routeMapUrl || null}
     />
   )
 }

@@ -1,6 +1,5 @@
 export type { Excursion, ExcursionRun, ExcursionRunStatus } from './model'
 export {
-  createExcursion,
   getActiveRunForExcursion,
   getExcursion,
   getExcursionForRun,
@@ -14,4 +13,4 @@ export {
   stopExcursionRun,
   subscribeRun,
 } from './model'
-export { visitorUrl } from './lib'
+export { createLocalDraft, visitorUrl } from './lib'

@@ -22,8 +22,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const { data: sessionData } = await supabase.auth.getSession()
       if (!mounted) return
 
-      // getSession только читает localStorage — JWT живёт после удаления user в Dashboard.
-      // getUser бьёт в Auth API и отсекает мёртвые сессии.
+      // getSession читает кэш SDK; getUser проверяет пользователя на сервере.
       if (sessionData.session) {
         const { data: userData, error } = await supabase.auth.getUser()
         if (!mounted) return

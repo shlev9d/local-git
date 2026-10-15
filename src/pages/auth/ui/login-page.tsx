@@ -49,7 +49,7 @@ export function LoginPage() {
   return (
     <AuthShell
       title="Вход"
-      subtitle="Войдите по email, чтобы открыть кабинет экскурсовода."
+      subtitle="Войдите по email, чтобы открыть кабинет."
     >
       <Stack spacing={3} component="form" onSubmit={(e) => void handleSubmit(e)}>
         {error ? <Alert severity="error">{error}</Alert> : null}

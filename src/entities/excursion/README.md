@@ -1,11 +1,18 @@
 # entities/excursion
 
-CRUD экскурсий и публичные сессии запуска (`excursion_runs`) через Supabase.
+CRUD экскурсий и публичные сессии через Supabase (нормализованные таблицы).
+
+## БД
+
+`excursions` (+ `route_map_url`) → `places` → `place_images` / `place_links`  
+`excursion_runs` — публичный `/e/{runId}`
 
 ## Public API
 
-- `@entities/excursion` — barrel
-- `@entities/excursion/model` — async API + типы
-- `@entities/excursion/lib` — `visitorUrl(runId)` → `/e/{runId}`
+- `@entities/excursion` / `model` — async API (`saveExcursion` insert или update)  
+- `@entities/excursion/lib` — `visitorUrl`, `createLocalDraft` (черновик до Save)
 
-Seed / localStorage не используются. Контент создаётся в кабинете.
+Создание: `/cabinet/excursions/new` → локальный черновик → первый Save пишет в БД.  
+Удаление экскурсии: из кабинета сразу (`removeExcursion` + Storage).
+
+На клиенте `places` остаётся `Record<id, Place>`; в БД — строки с `sort_order`.

@@ -1,23 +1,25 @@
-# Контекст проекта «Музы Зильбера»
+# Контекст проекта «Карманный гид»
 
 > Живой файл. При значимых изменениях дополняй разделы «История изменений» и соответствующие блоки ниже.
 > Не дублируй сюда весь код — только решения, структуру, договорённости и ссылки на файлы.
 
 ## О проекте
 
-Авторская экскурсия / longread по историческому центру **Гродно** («Музы Зильбера») + кабинет экскурсовода.
+**Карманный гид** — кабинет гида (CRUD экскурсий, запуск с QR) + longread для посетителей по публичной ссылке.
 
 - **Стек:** React + Vite + TypeScript + MUI + react-router-dom + Supabase (Auth + Postgres)
 - **Архитектура:** FSD lite (`app` → `pages` → `widgets` → `features` → `entities` → `shared`)
 - **Деплой:** Vercel (Hobby), репозиторий GitHub `shlev9d/local-git`
 - **Бэкенд:** Supabase project `local-gid`
-- **Источник данных экскурсий:** Postgres `excursions` (JSONB `places`); без авто-seed
-- **Публичный запуск:** таблица `excursion_runs` — уникальная ссылка на каждый «Запустить»
-- **Медиа:** пока data URL в `places` / файлы `public/icons` (Storage — следующий шаг)
+- **Источник данных:** Postgres — `excursions` → `places` → `place_images` / `place_links`; без авто-seed
+- **Публичный запуск:** `excursion_runs` — уникальная ссылка `/e/{runId}` на каждый «Запустить»
+- **Медиа:** в редакторе фото — data URL до «Сохранить»; затем upload в bucket `excursion-images`; в БД — публичный URL; лишнее чистится при save/удалении
 
 Два контура в одном SPA:
 - `/` → `/auth/login`; также `/auth/register`, `/auth/forgot-password`, `/auth/reset-password`
 - `/cabinet` — кабинет гида (свои экскурсии + список всех активных сессий на сервере)
+- `/cabinet/excursions/new` — черновик новой экскурсии (в БД только после «Сохранить»)
+- `/cabinet/excursions/:id` — редактор существующей
 - `/e/:runId` — longread посетителя **без auth** (QR); доступен пока run `active` и `ends_at > now`
 
 «Запустить» создаёт `excursion_runs` (`started_at`, `ends_at` = старт + duration), QR на `/e/{runId}`.  
@@ -63,89 +65,42 @@ src/
   entities/            # excursion, place
   shared/api/supabase  # единый клиент
   shared/lib/          # compress-image
-public/icons/
-supabase/migrations/   # 001 excursions + runs; 002 storage bucket
+public/                # favicon
+supabase/migrations/   # 001 схема; 002 storage; 003 route_map_url
 ```
 
 Aliases: `@app/*` … `@shared/*`. Импорты: `@layer/slice` или `@layer/slice/segment`.  
 Каждый slice: `index.ts` + segment `ui|model|lib/index.ts`.  
 См. [`.cursor/ARCHITECTURE.md`](.cursor/ARCHITECTURE.md).
 
-## Кабинет экскурсовода
+## Кабинет
 
 | Что | Значение |
 |---|---|
 | URL | `/auth/login` → `/cabinet` |
 | Auth | Supabase Email (регистрация без confirm, сброс пароля) |
 | Клиент | `@shared/api/supabase` → `@features/auth` |
-| Сессия | Supabase Auth (SDK), не `musy.cabinet.session` |
-| Экскурсии | Supabase `excursions` (owner = текущий user) |
-| Запуск | `excursion_runs` → URL `/e/{runId}`, QR в кабинете |
-| Seed | нет — пустая БД, контент вручную |
+| Сессия | Supabase Auth SDK (JWT в storage браузера — не наши ключи `musy.*`) |
+| Экскурсии | Supabase `excursions` / `places` / … |
+| Создание | черновик в редакторе; в БД/Storage — только после «Сохранить» |
+| Удаление | из списка кабинета сразу (БД + папка Storage) |
+| Запуск | `excursion_runs` → `/e/{runId}` |
+| Seed / icons | удалены; контент только из БД / Storage |
 
-Модель:
-
-```ts
-type Excursion = {
-  id: string
-  title: string
-  durationMinutes: number
-  places: PlacesData
-  updatedAt: string // ISO
-}
-
-type ExcursionRun = {
-  id: string // публичный путь
-  excursionId: string
-  excursionTitle: string
-  status: 'active' | 'stopped'
-  startedAt: string
-  endsAt: string
-}
-```
-
-Редактор: название, общее время, CRUD точек.  
-Фото: пока data URL (`upload-image` + compress).  
-«Запустить» / «Остановить» + блок «Активные сессии на сервере». «Отзывы» — disabled.
-
-## Модель данных (seed / Place)
-
-Ключ объекта — **id места** (`"1"` … `"14"`).
+Модель на клиенте:
 
 ```ts
 type Place = {
-  title: string              // название точки в меню и заголовке
-  link: string               // URL Яндекс.Карт точки (кнопка «точка на карте»)
-  images: { link: string; title: string }[]
-  description: string | null // текст; null → не рендерить
-  links: { id: number; title: string; link: string }[]  // полезные ссылки
+  title: string
+  link: string // карта
+  images: { link: string; title: string }[] // после save = URL Storage; в черновике = data URL
+  description: string | null
+  links: { id: number; title: string; link: string }[]
+  sortOrder: number
 }
 ```
 
-### Точки маршрута (актуально)
-
-| id | title | Яндекс.Карты | Картинки (файлы) |
-|---|---|---|---|
-| 1 | Гродненский областной драматический театр | [CXqwE8i5](https://yandex.by/maps/-/CXqwE8i5) | 1–4 (+ ссылки театра) |
-| 2 | Давид Городенский | [CXqwiIYb](https://yandex.by/maps/-/CXqwiIYb) | — |
-| 3 | Старый замок | [CXqwIYoV](https://yandex.by/maps/-/CXqwIYoV) | 5–7 (+ ссылки музея) |
-| 4 | Новый замок | [CXqwI-Zf](https://yandex.by/maps/-/CXqwI-Zf) | 8–9 (+ ссылки музея) |
-| 5 | Музей истории пожарной службы | [CXqwMN19](https://yandex.by/maps/-/CXqwMN19) | — |
-| 6 | Гродненский государственный музей истории религии | [CXqwQEkE](https://yandex.by/maps/-/CXqwQEkE) | — |
-| 7 | Фара Витовта | [CXqwQ0l8](https://yandex.by/maps/-/CXqwQ0l8) | 10 |
-| 8 | Советская площадь | [CXqwU63a](https://yandex.by/maps/-/CXqwU63a) | 11 |
-| 9 | Советская улица, 6 | [CXqwYE-O](https://yandex.by/maps/-/CXqwYE-O) | — |
-| 10 | Аллея кино в Гродно | [CXqwYBOa](https://yandex.by/maps/-/CXqwYBOa) | — |
-| 11 | Дворец вице-губернатора | [CXqw4A~5](https://yandex.by/maps/-/CXqw4A~5) | 12, 14 |
-| 12 | Элиза Ожешко | [CXqwaOzu](https://yandex.by/maps/-/CXqwaOzu) | — |
-| 13 | Зодчий Городницы | [CXqwaXJH](https://yandex.by/maps/-/CXqwaXJH) | 13 |
-| 14 | В.И. Ленин | [CXqweNPa](https://yandex.by/maps/-/CXqweNPa) | — |
-
-**Общий маршрут** (кнопка внизу меню):  
-https://yandex.ru/maps/-/CXqJZHy-  
-(константа `ROUTE_MAP_URL` в `widgets/side-menu`)
-
-Полезные ссылки театра/музея лежат в `place.links` у точек 1, 3, 4.
+БД: `excursions` (`route_map_url` — общий маршрут) → `places` → `place_images` | `place_links`; `excursion_runs`.
 
 ## UI / UX договорённости
 
@@ -160,10 +115,9 @@ https://yandex.ru/maps/-/CXqJZHy-
 
 ## Что сознательно убрано
 
-- Промежуточные JSON: `title.json`, `images.json`, `route.json`
-- Дубликат корневого `data.json` (seed: `entities/excursion/model/seed-data.json`)
-- Исходные `.docx` (содержание и шпора)
-- Шаблонный `public/icons.svg`
+- Seed: `seed-data.json`, `public/icons/*.jpg`, хардкод общего маршрута Яндекс
+- localStorage для экскурсий / running / демо-сессии
+- Промежуточные JSON/docx портфолио
 
 ## Правила агента и архитектура (нужное)
 
@@ -179,11 +133,53 @@ https://yandex.ru/maps/-/CXqJZHy-
 
 ## История изменений
 
+### 2026-10-15 — Черновик до Save + создание без пустой записи
+
+- «Создать» → `/cabinet/excursions/new` (`createLocalDraft`); в БД нет строки до Save.
+- Правки в редакторе (текст, точки, ссылки, фото) применяются одним Save.
+- Удаление экскурсии из кабинета — сразу (`removeExcursion` + Storage).
+
+### 2026-10-15 — Фото в Storage только после «Сохранить»
+
+- «Добавить» сжимает в data URL (черновик); `commitPendingImages` при save → bucket.
+- Уход без save не оставляет файлов в Storage.
+- Текст успеха: «Сохранено».
+
+### 2026-10-15 — Поле «Общий маршрут»
+
+- `excursions.route_map_url`; редактор + кнопка в SideMenu посетителя.
+- Миграция: колонка в `001_init.sql`; для уже применённой схемы — `003_route_map.sql`.
+
+### 2026-10-15 — Чистка Storage при удалении фото
+
+- `saveExcursion` удаляет из bucket файлы, не вошедшие в сохранённые URL.
+- `removeExcursion` чистит папку `{userId}/{excursionId}/` перед удалением строки.
+- Хелперы: `@shared/lib/excursion-images`.
+
+### 2026-10-15 — Переименование в «Карманный гид»
+
+- Title / meta / README / auth shell / CONTEXT: бренд «Карманный гид».
+
+### 2026-10-15 — Чистка seed и localStorage-данных
+
+- Удалены `seed-data.json` и `public/icons/`.
+- Убран хардкод `ROUTE_MAP_URL`; кнопка «Общий маршрут» только если передан URL.
+- Доменные данные только в Supabase.
+
+### 2026-10-15 — Фото в Supabase Storage
+
+- Bucket `excursion-images` (`{userId}/{excursionId}/…`); upload при save.
+- В БД — публичный URL.
+
+### 2026-10-15 — Нормализованная схема экскурсий
+
+- `excursions` → `places` → `place_images` / `place_links` + `excursion_runs`.
+- Убран JSONB `places`; API собирает PlacesData на чтении/записи.
+- Без seed; SQL в `001_init.sql` (с drop старых таблиц при повторном Run).
+
 ### 2026-10-15 — Экскурсии и публичные сессии в Supabase
 
-- Таблицы `excursions` + `excursion_runs` (миграция `001_init.sql`); без seed.
-- Кабинет: async CRUD; «Запустить» → уникальный `/e/{runId}`, `started_at` / `ends_at`.
-- Visitor без auth + Realtime; список всех активных сессий в кабинете.
+- Кабинет: async CRUD; «Запустить» → `/e/{runId}`; visitor + Realtime.
 - localStorage экскурсий / running убраны.
 
 ### 2026-10-15 — Supabase Auth (email)

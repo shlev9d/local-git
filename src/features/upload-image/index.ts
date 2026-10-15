@@ -1,4 +1,5 @@
 export {
+  commitPendingImages,
   fileToPlaceImage,
   filesToPlaceImages,
   titleFromFileName,

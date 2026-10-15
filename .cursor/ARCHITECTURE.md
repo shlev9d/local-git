@@ -20,7 +20,7 @@ src/
   features/                # auth, upload-image
   entities/                # excursion, place
   shared/api/supabase      # createClient (Auth / later DB)
-  shared/lib/              # compress-image
+  shared/lib/              # compress-image, excursion-images (Storage)
 ```
 
 ## Каркас slice (эталон)
@@ -55,7 +55,7 @@ Aliases (как в Nemesis): только `@layer/*`.
 
 | Ответственность | Slice |
 |---|---|
-| CRUD + runs (start/stop) + visitorUrl | `@entities/excursion` |
+| CRUD + runs + visitorUrl + createLocalDraft | `@entities/excursion` |
 | Типы/хелперы точки | `@entities/place` |
 | Логин / сессия / RequireAuth | `@features/auth` |
 | Файл → PlaceImage | `@features/upload-image` |
@@ -64,5 +64,6 @@ Aliases (как в Nemesis): только `@layer/*`.
 | Тема, router | `@app` |
 | Клиент Supabase | `@shared/api/supabase` |
 | Compress | `@shared/lib/compress-image` |
+| Storage cleanup | `@shared/lib/excursion-images` |
 
 Не создавать feature-фасады над entity (pass-through). Не плодить пустые `api/` / `providers/` без реального клиента.

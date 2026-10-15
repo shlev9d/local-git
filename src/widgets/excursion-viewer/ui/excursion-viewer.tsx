@@ -11,9 +11,15 @@ type Props = {
   title: string
   subtitle?: string
   places: PlaceEntry[]
+  routeMapUrl?: string | null
 }
 
-export function ExcursionViewer({ title, subtitle, places }: Props) {
+export function ExcursionViewer({
+  title,
+  subtitle,
+  places,
+  routeMapUrl,
+}: Props) {
   return (
     <Container maxWidth="lg" sx={{ py: { xs: 3, md: 5 }, px: { xs: 2, md: 3 } }}>
       <Box sx={{ mb: { xs: 4, md: 6 }, maxWidth: 720 }}>
@@ -56,7 +62,7 @@ export function ExcursionViewer({ title, subtitle, places }: Props) {
           ))}
         </Stack>
 
-        <SideMenu places={places} />
+        <SideMenu places={places} routeMapUrl={routeMapUrl} />
       </Box>
     </Container>
   )

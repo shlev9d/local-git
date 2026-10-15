@@ -1,7 +1,6 @@
 export type { Excursion, ExcursionRun, ExcursionRunStatus } from './types'
 export { isRunLive } from './mappers'
 export {
-  createExcursion,
   getActiveRunForExcursion,
   getExcursion,
   getExcursionForRun,

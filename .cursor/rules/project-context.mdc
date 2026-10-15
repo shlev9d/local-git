@@ -1,9 +1,9 @@
 ---
-description: Контекст «Музы Зильбера» — CONTEXT.md, доки, запреты
+description: Контекст «Карманный гид» — CONTEXT.md, доки, запреты
 alwaysApply: true
 ---
 
-# Проект «Музы Зильбера»
+# Проект «Карманный гид»
 
 Перед работой читай **`CONTEXT.md`**. Архитектура FSD — **`.cursor/ARCHITECTURE.md`**.
 
@@ -13,8 +13,9 @@ alwaysApply: true
 - Смена слоёв / импортов / public API → обнови `.cursor/ARCHITECTURE.md`.
 - Отвечай по-русски, если пользователь пишет по-русски.
 - Не коммить и не пушь без просьбы.
-- Не восстанавливай удалённые промежуточные JSON/docx без запроса.
-- Ключи localStorage не менять без явной миграции данных.
+- Не восстанавливай удалённые seed/JSON/docx/иконки маршрута без запроса.
+- Доменные данные (экскурсии, running) — только Supabase, не localStorage.
+- Сессия Auth хранится SDK Supabase (это ок); своих ключей `musy.*` не заводить.
 
 ## Источники правды
 
@@ -27,11 +28,12 @@ alwaysApply: true
 
 В доках — **что/зачем**, не список хуков и внутренних путей.
 
-Термины: экскурсия, точка, запуск (running), кабинет, посетитель (`/e/:id`).
+Термины: экскурсия, точка, запуск (run), кабинет, посетитель (`/e/:runId`).
 
 ## Данные
 
-- `@entities/excursion` — CRUD + running; seed в `model/seed-data.json`.
+- `@entities/excursion` — CRUD + `excursion_runs` через Supabase.
+- Seed / `seed-data.json` / `public/icons` маршрута — не использовать.
 
 ## Не из Nemesis
 

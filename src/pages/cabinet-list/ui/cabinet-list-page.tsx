@@ -12,7 +12,6 @@ import Typography from '@mui/material/Typography'
 import { useEffect, useState } from 'react'
 import { Link as RouterLink, useNavigate } from 'react-router-dom'
 import {
-  createExcursion,
   isRunLive,
   listActiveRuns,
   listExcursions,
@@ -88,17 +87,8 @@ export function CabinetListPage() {
     }
   }, [])
 
-  async function handleCreate() {
-    setPendingId('create')
-    setError(null)
-    try {
-      const created = await createExcursion()
-      navigate(`/cabinet/excursions/${created.id}`)
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Не удалось создать')
-    } finally {
-      setPendingId(null)
-    }
+  function handleCreate() {
+    navigate('/cabinet/excursions/new')
   }
 
   async function handleLogout() {
@@ -207,8 +197,7 @@ export function CabinetListPage() {
         <Button
           variant="contained"
           startIcon={<AddIcon />}
-          onClick={() => void handleCreate()}
-          disabled={pendingId === 'create'}
+          onClick={handleCreate}
         >
           Создать экскурсию
         </Button>
@@ -244,9 +233,8 @@ export function CabinetListPage() {
                     ) : null}
                   </Typography>
                   <Typography variant="body2" color="text.secondary">
-                    {excursion.durationMinutes} мин ·{' '}
-                    {Object.keys(excursion.places).length} точек · обновлено{' '}
-                    {formatDateTime(excursion.updatedAt)}
+                    {excursion.durationMinutes} мин · {excursion.placesCount}{' '}
+                    точек · обновлено {formatDateTime(excursion.updatedAt)}
                   </Typography>
                 </Box>
                 <Stack

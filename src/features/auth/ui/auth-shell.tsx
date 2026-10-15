@@ -26,7 +26,7 @@ export function AuthShell({ title, subtitle, children }: Props) {
         <Stack spacing={3}>
           <Box>
             <Typography variant="overline" color="secondary.main">
-              Кабинет экскурсовода
+              Карманный гид
             </Typography>
             <Typography variant="h4" component="h1" sx={{ mt: 0.5 }}>
               {title}

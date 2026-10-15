@@ -4,5 +4,6 @@ export {
   getSortedPlaces,
   isExternalUrl,
   nextPlaceId,
+  nextSortOrder,
   placeAnchorId,
 } from './places'

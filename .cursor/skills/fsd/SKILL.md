@@ -1,7 +1,7 @@
 ---
 name: fsd
 description: >-
-  FSD-шаблон Музы Зильбера: слои, segment API, pages-first, colocation.
+  FSD-шаблон «Карманный гид»: слои, segment API, pages-first, colocation.
   Use when placing code, adding slices, or fixing import violations.
 ---
 

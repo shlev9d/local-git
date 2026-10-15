@@ -1,4 +1,4 @@
-/** Максимальная сторона превью/фото для хранения в localStorage */
+/** Максимальная сторона превью/фото перед загрузкой в Storage */
 const MAX_EDGE = 1280
 const JPEG_QUALITY = 0.72
 const WEBP_QUALITY = 0.75
@@ -37,10 +37,34 @@ function looksLikeImage(file: File): boolean {
   return IMAGE_EXT.test(file.name)
 }
 
-/**
- * Сжимает файл изображения: уменьшает сторону до MAX_EDGE и кодирует в WebP/JPEG data URL.
- */
-export async function compressImageToDataUrl(file: File): Promise<string> {
+type CompressedImage = {
+  blob: Blob
+  contentType: 'image/webp' | 'image/jpeg'
+  extension: 'webp' | 'jpg'
+}
+
+async function canvasToBlob(
+  canvas: HTMLCanvasElement,
+  type: string,
+  quality: number,
+): Promise<Blob> {
+  return new Promise((resolve, reject) => {
+    canvas.toBlob(
+      (blob) => {
+        if (!blob) {
+          reject(new Error('Не удалось сжатить изображение'))
+          return
+        }
+        resolve(blob)
+      },
+      type,
+      quality,
+    )
+  })
+}
+
+/** Сжимает файл → Blob (WebP/JPEG) для upload в Storage */
+export async function compressImageToBlob(file: File): Promise<CompressedImage> {
   if (!looksLikeImage(file)) {
     throw new Error('Выберите файл изображения (JPEG, PNG, WebP…)')
   }
@@ -63,9 +87,26 @@ export async function compressImageToDataUrl(file: File): Promise<string> {
   ctx.drawImage(img, 0, 0, width, height)
 
   if (supportsWebp()) {
-    return canvas.toDataURL('image/webp', WEBP_QUALITY)
+    const blob = await canvasToBlob(canvas, 'image/webp', WEBP_QUALITY)
+    return { blob, contentType: 'image/webp', extension: 'webp' }
   }
-  return canvas.toDataURL('image/jpeg', JPEG_QUALITY)
+
+  const blob = await canvasToBlob(canvas, 'image/jpeg', JPEG_QUALITY)
+  return { blob, contentType: 'image/jpeg', extension: 'jpg' }
+}
+
+/** Сжатие в data URL для черновика в редакторе (до «Сохранить»). */
+export async function compressImageToDataUrl(file: File): Promise<string> {
+  const { blob, contentType } = await compressImageToBlob(file)
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => {
+      if (typeof reader.result === 'string') resolve(reader.result)
+      else reject(new Error('Не удалось прочитать изображение'))
+    }
+    reader.onerror = () => reject(new Error('Не удалось прочитать изображение'))
+    reader.readAsDataURL(new File([blob], 'image', { type: contentType }))
+  })
 }
 
 export function isDataUrl(value: string): boolean {

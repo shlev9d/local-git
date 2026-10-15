@@ -22,6 +22,7 @@ import {
   type SetStateAction,
 } from 'react'
 import { Link as RouterLink, useNavigate, useParams } from 'react-router-dom'
+import { createLocalDraft } from '@entities/excursion/lib'
 import {
   getExcursion,
   saveExcursion,
@@ -32,9 +33,13 @@ import {
   createEmptyPlace,
   getSortedPlaces,
   nextPlaceId,
+  nextSortOrder,
 } from '@entities/place/lib'
 import type { Place, PlaceImage, UsefulLink } from '@entities/place/model'
-import { filesToPlaceImages } from '@features/upload-image/model'
+import {
+  commitPendingImages,
+  filesToPlaceImages,
+} from '@features/upload-image/model'
 import {
   estimateDataUrlBytes,
   formatBytes,
@@ -64,12 +69,20 @@ function MissingExcursion() {
 
 function ExcursionEditorLoader({ id }: { id: string }) {
   const navigate = useNavigate()
+  const isNew = id === 'new'
   const [excursion, setExcursion] = useState<Excursion | null>(null)
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState(false)
   const [savedFlash, setSavedFlash] = useState(false)
 
   useEffect(() => {
+    if (isNew) {
+      setExcursion(createLocalDraft())
+      setLoadError(false)
+      setLoading(false)
+      return
+    }
+
     let cancelled = false
     void (async () => {
       setLoading(true)
@@ -95,7 +108,7 @@ function ExcursionEditorLoader({ id }: { id: string }) {
     return () => {
       cancelled = true
     }
-  }, [id])
+  }, [id, isNew])
 
   useEffect(() => {
     if (!savedFlash) return
@@ -120,7 +133,13 @@ function ExcursionEditorLoader({ id }: { id: string }) {
       excursion={excursion}
       setExcursion={setExcursion}
       savedFlash={savedFlash}
-      onSaved={() => setSavedFlash(true)}
+      isNew={isNew}
+      onSaved={(saved) => {
+        setSavedFlash(true)
+        if (isNew) {
+          navigate(`/cabinet/excursions/${saved.id}`, { replace: true })
+        }
+      }}
       onCancel={() => navigate('/cabinet')}
     />
   )
@@ -130,7 +149,8 @@ type EditorProps = {
   excursion: Excursion
   setExcursion: Dispatch<SetStateAction<Excursion | null>>
   savedFlash: boolean
-  onSaved: () => void
+  isNew: boolean
+  onSaved: (saved: Excursion) => void
   onCancel: () => void
 }
 
@@ -138,6 +158,7 @@ function ExcursionEditor({
   excursion,
   setExcursion,
   savedFlash,
+  isNew,
   onSaved,
   onCancel,
 }: EditorProps) {
@@ -148,10 +169,13 @@ function ExcursionEditor({
     null,
   )
   const [saveError, setSaveError] = useState<string | null>(null)
+  const [saving, setSaving] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const uploadTargetRef = useRef<string | null>(null)
 
-  function updateMeta(patch: Partial<Pick<Excursion, 'title' | 'durationMinutes'>>) {
+  function updateMeta(
+    patch: Partial<Pick<Excursion, 'title' | 'durationMinutes' | 'routeMapUrl'>>,
+  ) {
     setExcursion((prev) => (prev ? { ...prev, ...patch } : prev))
   }
 
@@ -173,10 +197,15 @@ function ExcursionEditor({
   function addPlace() {
     setExcursion((prev) => {
       if (!prev) return prev
-      const placeId = nextPlaceId(prev.places)
+      const placeId = nextPlaceId()
+      const sortOrder = nextSortOrder(prev.places)
       return {
         ...prev,
-        places: { ...prev.places, [placeId]: createEmptyPlace() },
+        places: {
+          ...prev.places,
+          [placeId]: createEmptyPlace(sortOrder),
+        },
+        placesCount: prev.placesCount + 1,
       }
     })
   }
@@ -187,7 +216,11 @@ function ExcursionEditor({
       if (Object.keys(prev.places).length <= 1) return prev
       const nextPlaces = { ...prev.places }
       delete nextPlaces[placeId]
-      return { ...prev, places: nextPlaces }
+      return {
+        ...prev,
+        places: nextPlaces,
+        placesCount: Object.keys(nextPlaces).length,
+      }
     })
   }
 
@@ -199,17 +232,19 @@ function ExcursionEditor({
       const swapIndex = index + direction
       if (index < 0 || swapIndex < 0 || swapIndex >= ordered.length) return prev
 
-      const nextOrder = [...ordered]
-      ;[nextOrder[index], nextOrder[swapIndex]] = [
-        nextOrder[swapIndex],
-        nextOrder[index],
-      ]
+      const a = ordered[index]
+      const b = ordered[swapIndex]
+      const orderA = a.place.sortOrder
+      const orderB = b.place.sortOrder
 
-      const nextPlaces: Excursion['places'] = {}
-      nextOrder.forEach((item, i) => {
-        nextPlaces[String(i + 1)] = item.place
-      })
-      return { ...prev, places: nextPlaces }
+      return {
+        ...prev,
+        places: {
+          ...prev.places,
+          [a.id]: { ...a.place, sortOrder: orderB },
+          [b.id]: { ...b.place, sortOrder: orderA },
+        },
+      }
     })
   }
 
@@ -304,16 +339,21 @@ function ExcursionEditor({
 
   async function handleSave() {
     setSaveError(null)
+    setSaving(true)
     try {
-      const saved = await saveExcursion(excursion)
+      const withRemoteImages = await commitPendingImages(excursion)
+      setExcursion(withRemoteImages)
+      const saved = await saveExcursion(withRemoteImages)
       setExcursion(saved)
-      onSaved()
+      onSaved(saved)
     } catch (e) {
       setSaveError(
         e instanceof Error
           ? e.message
           : 'Не удалось сохранить экскурсию. Попробуйте ещё раз.',
       )
+    } finally {
+      setSaving(false)
     }
   }
 
@@ -338,7 +378,7 @@ function ExcursionEditor({
           К списку
         </Button>
         <Typography variant="overline" color="secondary.main">
-          Редактирование
+          {isNew ? 'Новая экскурсия' : 'Редактирование'}
         </Typography>
         <Typography variant="h3" component="h1">
           {excursion.title || 'Без названия'}
@@ -347,7 +387,7 @@ function ExcursionEditor({
 
       {savedFlash ? (
         <Alert severity="success" sx={{ mb: 2 }}>
-          Сохранено локально
+          Сохранено
         </Alert>
       ) : null}
       {uploadError ? (
@@ -380,6 +420,14 @@ function ExcursionEditor({
           slotProps={{ htmlInput: { min: 1 } }}
           helperText="Для напоминания за 30 минут до конца (в следующей итерации)"
           sx={{ maxWidth: 280 }}
+        />
+        <TextField
+          label="Общий маршрут (ссылка)"
+          value={excursion.routeMapUrl}
+          onChange={(e) => updateMeta({ routeMapUrl: e.target.value })}
+          fullWidth
+          placeholder="https://yandex.ru/maps/…"
+          helperText="Кнопка «Общий маршрут» в меню посетителя; пусто — скрыта"
         />
       </Stack>
 
@@ -479,7 +527,8 @@ function ExcursionEditor({
                   <Box>
                     <Typography variant="subtitle2">Фото</Typography>
                     <Typography variant="caption" color="text.secondary">
-                      С ПК: сжатие до ~1280px (WebP/JPEG) → data URL
+                      С ПК: сжатие до ~1280px; на сервер — только после
+                      «Сохранить»
                     </Typography>
                   </Box>
                   <Button
@@ -491,10 +540,10 @@ function ExcursionEditor({
                         <UploadFileIcon />
                       )
                     }
-                    disabled={uploadingPlaceId !== null}
+                    disabled={uploadingPlaceId !== null || saving}
                     onClick={() => openFilePicker(placeId)}
                   >
-                    {uploadingPlaceId === placeId ? 'Сжатие…' : 'Загрузить'}
+                    {uploadingPlaceId === placeId ? 'Сжатие…' : 'Добавить'}
                   </Button>
                 </Stack>
                 {uploadError && uploadErrorPlaceId === placeId ? (
@@ -554,11 +603,15 @@ function ExcursionEditor({
                           fullWidth
                           size="small"
                         />
-                        <Typography variant="caption" color="text.secondary">
+                        <Typography
+                          variant="caption"
+                          color="text.secondary"
+                          sx={{ wordBreak: 'break-all' }}
+                        >
                           {isDataUrl(image.link)
-                            ? `Сжатое фото · ${formatBytes(estimateDataUrlBytes(image.link))}`
+                            ? `Черновик · ${formatBytes(estimateDataUrlBytes(image.link))}`
                             : image.link
-                              ? `Файл/URL: ${image.link}`
+                              ? 'В Storage'
                               : 'Нет файла'}
                         </Typography>
                       </Stack>
@@ -658,11 +711,15 @@ function ExcursionEditor({
         <Button
           variant="contained"
           size="large"
+          disabled={saving || uploadingPlaceId !== null}
+          startIcon={
+            saving ? <CircularProgress size={18} color="inherit" /> : undefined
+          }
           onClick={() => void handleSave()}
         >
-          Сохранить
+          {saving ? 'Сохранение…' : 'Сохранить'}
         </Button>
-        <Button size="large" onClick={onCancel}>
+        <Button size="large" onClick={onCancel} disabled={saving}>
           Отмена
         </Button>
       </Box>
