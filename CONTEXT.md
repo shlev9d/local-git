@@ -5,17 +5,18 @@
 
 ## О проекте
 
-Авторская экскурсия / longread по историческому центру **Гродно** («Музы Зильбера») + кабинет экскурсовода (прототип без бэкенда).
+Авторская экскурсия / longread по историческому центру **Гродно** («Музы Зильбера») + кабинет экскурсовода.
 
-- **Стек:** React + Vite + TypeScript + MUI + react-router-dom
+- **Стек:** React + Vite + TypeScript + MUI + react-router-dom + Supabase Auth
 - **Архитектура:** FSD lite (`app` → `pages` → `widgets` → `features` → `entities` → `shared`)
 - **Деплой:** Vercel (Hobby), репозиторий GitHub `shlev9d/local-git`
-- **Источник данных экскурсий:** `localStorage` (`musy.excursions`); seed из `entities/excursion/model/seed-data.json`
+- **Бэкенд:** Supabase project `local-gid` (Auth уже; Postgres/Storage — дальше)
+- **Источник данных экскурсий:** пока `localStorage` (`musy.excursions`); seed из `entities/excursion/model/seed-data.json`
 - **Медиа:** `public/icons/*.jpg` + загруженные в кабинете (data URL)
 
 Два контура в одном SPA:
-- `/` — авторизация → редирект в `/cabinet`
-- `/cabinet` — кабинет экскурсовода
+- `/` → `/auth/login`; также `/auth/register`, `/auth/forgot-password`, `/auth/reset-password`
+- `/cabinet` — кабинет экскурсовода (только с сессией Supabase)
 - `/e/:excursionId` — longread посетителя (ссылка из QR при «Запустить»)
 
 «Запустить» пишет `musy.runningExcursionId` в localStorage, показывает QR на `/e/{id}`.  
@@ -35,6 +36,7 @@
 | Build | `npm run build` |
 | Output | `dist` |
 | Конфиг | `vercel.json` (SPA rewrite) |
+| Env (Vercel + локально) | `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` |
 
 Локально:
 
@@ -55,12 +57,14 @@ SSH-ключ для GitHub: `~/.ssh/id_ed25519_github` (комментарий `
 src/
   main.tsx             # @app/index
   app/                 # тема, маршруты
-  pages/               # login, cabinet-list, excursion-editor, visitor
+  pages/               # auth (login/register/…), cabinet-list, excursion-editor, visitor
   widgets/             # excursion-viewer, place-section, side-menu, run-qr-panel
   features/            # auth, upload-image
   entities/            # excursion, place
+  shared/api/supabase  # единый клиент
   shared/lib/          # compress-image
 public/icons/
+supabase/migrations/   # SQL схема (ещё не обязательна для Auth)
 ```
 
 Aliases: `@app/*` … `@shared/*`. Импорты: `@layer/slice` или `@layer/slice/segment`.  
@@ -71,10 +75,11 @@ Aliases: `@app/*` … `@shared/*`. Импорты: `@layer/slice` или `@layer
 
 | Что | Значение |
 |---|---|
-| URL | логин `/` → кабинет `/cabinet` |
-| Логин / пароль (демо) | `alisa` / `demo` |
-| Сессия | `localStorage` ключ `musy.cabinet.session` |
-| Экскурсии | `localStorage` ключ `musy.excursions` |
+| URL | `/auth/login` → `/cabinet` |
+| Auth | Supabase Email (регистрация без confirm, сброс пароля) |
+| Клиент | `@shared/api/supabase` → `@features/auth` |
+| Сессия | Supabase Auth (SDK), не `musy.cabinet.session` |
+| Экскурсии | пока `localStorage` ключ `musy.excursions` |
 | Seed | при первом заходе — «Музы Зильбера» из `seed-data.json`, 90 мин |
 
 Модель экскурсии:
@@ -164,6 +169,16 @@ https://yandex.ru/maps/-/CXqJZHy-
 | `entities/*/README.md`, `features/auth/README.md` | примеры slice-доки |
 
 ## История изменений
+
+### 2026-10-15 — Supabase Auth (email)
+
+- Подключён `@supabase/supabase-js`, клиент `@shared/api/supabase`.
+- Кабинет: регистрация / вход / forgot+reset password.
+- Confirm email отключён в Supabase (лимит писем Free); UI без ожидания письма.
+- Auth-экраны собраны в `pages/auth`, URL `/auth/login` и т.д.
+- Убран демо-логин `alisa`/`demo` и ключ `musy.cabinet.session`.
+- Google OAuth и Postgres-экскурсии — отложены.
+- Env: `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` (локально + Vercel Config).
 
 ### 2026-10-13 — чистка агентских доков
 

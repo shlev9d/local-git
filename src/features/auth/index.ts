@@ -1,8 +1,12 @@
 export {
-  DEMO_LOGIN,
-  DEMO_PASSWORD,
-  isCabinetAuthenticated,
-  loginCabinet,
-  logoutCabinet,
+  AuthProvider,
+  exchangeAuthCode,
+  getAuthErrorMessage,
+  requestPasswordReset,
+  signInWithEmail,
+  signOut,
+  signUpWithEmail,
+  updatePassword,
+  useAuthSession,
 } from './model'
-export { RequireAuth } from './ui'
+export { AuthShell, RequireAuth } from './ui'

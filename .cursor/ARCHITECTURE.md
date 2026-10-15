@@ -15,10 +15,11 @@ app → pages → widgets → features → entities → shared
 src/
   main.tsx                 # import from '@app/index'
   app/                     # theme, routes
-  pages/                   # login, cabinet-list, excursion-editor, visitor
+  pages/                   # auth/*, cabinet-list, excursion-editor, visitor
   widgets/                 # excursion-viewer, place-section, side-menu, run-qr-panel
   features/                # auth, upload-image
   entities/                # excursion, place
+  shared/api/supabase      # createClient (Auth / later DB)
   shared/lib/              # compress-image
 ```
 
@@ -56,11 +57,12 @@ Aliases (как в Nemesis): только `@layer/*`.
 |---|---|
 | CRUD + running + visitorUrl | `@entities/excursion` |
 | Типы/хелперы точки | `@entities/place` |
-| Логин / RequireAuth | `@features/auth` |
+| Логин / сессия / RequireAuth | `@features/auth` |
 | Файл → PlaceImage | `@features/upload-image` |
 | Longread / QR UI | `@widgets/*` |
 | Экраны | `@pages/*` |
 | Тема, router | `@app` |
+| Клиент Supabase | `@shared/api/supabase` |
 | Compress | `@shared/lib/compress-image` |
 
-Не создавать feature-фасады над entity (pass-through). Не плодить пустые `api/` / `providers/`.
+Не создавать feature-фасады над entity (pass-through). Не плодить пустые `api/` / `providers/` без реального клиента.

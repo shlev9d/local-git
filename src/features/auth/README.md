@@ -1,11 +1,12 @@
 # features/auth
 
-Демо-вход в кабинет экскурсовода и защита маршрутов.
+Авторизация кабинета через Supabase Auth (email + password).
 
 ## Public API
 
 - `@features/auth` — barrel
-- `@features/auth/model` — login / logout / session flag
-- `@features/auth/ui` — `RequireAuth`
+- `@features/auth/model` — signIn / signUp / signOut / reset, `AuthProvider`, `useAuthSession`
+- `@features/auth/ui` — `RequireAuth`, `AuthShell`
 
-Форма логина живёт в `pages/login` (pages-first).
+Клиент: `@shared/api/supabase`.  
+Формы экранов — в `pages/*` (pages-first).

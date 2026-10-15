@@ -19,7 +19,7 @@ import {
   visitorUrl,
   type Excursion,
 } from '@entities/excursion'
-import { logoutCabinet } from '@features/auth/model'
+import { signOut } from '@features/auth/model'
 import { RunQrPanel } from '@widgets/run-qr-panel'
 
 function formatUpdatedAt(iso: string): string {
@@ -46,9 +46,9 @@ export function CabinetListPage() {
     navigate(`/cabinet/excursions/${created.id}`)
   }
 
-  function handleLogout() {
-    logoutCabinet()
-    navigate('/', { replace: true })
+  async function handleLogout() {
+    await signOut()
+    navigate('/auth/login', { replace: true })
   }
 
   function handleDelete(excursion: Excursion) {
@@ -93,7 +93,7 @@ export function CabinetListPage() {
         </Box>
         <IconButton
           aria-label="Выйти"
-          onClick={handleLogout}
+          onClick={() => void handleLogout()}
           sx={{ mt: 0.5 }}
         >
           <LogoutIcon />

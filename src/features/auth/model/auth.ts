@@ -1,21 +1,60 @@
-const SESSION_KEY = 'musy.cabinet.session'
+import { supabase } from '@shared/api/supabase'
+import { getAuthErrorMessage } from './errors'
 
-export const DEMO_LOGIN = 'alisa'
-export const DEMO_PASSWORD = 'demo'
-
-export function isCabinetAuthenticated(): boolean {
-  return localStorage.getItem(SESSION_KEY) === '1'
+function appOrigin(): string {
+  return window.location.origin
 }
 
-export function loginCabinet(login: string, password: string): boolean {
-  const ok =
-    login.trim().toLowerCase() === DEMO_LOGIN && password === DEMO_PASSWORD
-  if (ok) {
-    localStorage.setItem(SESSION_KEY, '1')
+export async function signInWithEmail(
+  email: string,
+  password: string,
+): Promise<{ error: string | null }> {
+  const { error } = await supabase.auth.signInWithPassword({
+    email: email.trim(),
+    password,
+  })
+  return { error: error ? getAuthErrorMessage(error) : null }
+}
+
+export async function signUpWithEmail(
+  email: string,
+  password: string,
+): Promise<{ error: string | null; needsEmailConfirmation: boolean }> {
+  const { data, error } = await supabase.auth.signUp({
+    email: email.trim(),
+    password,
+  })
+  if (error) {
+    return { error: getAuthErrorMessage(error), needsEmailConfirmation: false }
   }
-  return ok
+  const needsEmailConfirmation = !data.session
+  return { error: null, needsEmailConfirmation }
 }
 
-export function logoutCabinet(): void {
-  localStorage.removeItem(SESSION_KEY)
+export async function signOut(): Promise<{ error: string | null }> {
+  const { error } = await supabase.auth.signOut()
+  return { error: error ? getAuthErrorMessage(error) : null }
+}
+
+export async function requestPasswordReset(
+  email: string,
+): Promise<{ error: string | null }> {
+  const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+    redirectTo: `${appOrigin()}/auth/reset-password`,
+  })
+  return { error: error ? getAuthErrorMessage(error) : null }
+}
+
+export async function updatePassword(
+  password: string,
+): Promise<{ error: string | null }> {
+  const { error } = await supabase.auth.updateUser({ password })
+  return { error: error ? getAuthErrorMessage(error) : null }
+}
+
+export async function exchangeAuthCode(
+  code: string,
+): Promise<{ error: string | null }> {
+  const { error } = await supabase.auth.exchangeCodeForSession(code)
+  return { error: error ? getAuthErrorMessage(error) : null }
 }
