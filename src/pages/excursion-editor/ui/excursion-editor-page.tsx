@@ -64,11 +64,38 @@ function MissingExcursion() {
 
 function ExcursionEditorLoader({ id }: { id: string }) {
   const navigate = useNavigate()
-  const found = getExcursion(id)
-  const [excursion, setExcursion] = useState<Excursion | null>(() =>
-    found ? structuredClone(found) : null,
-  )
+  const [excursion, setExcursion] = useState<Excursion | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState(false)
   const [savedFlash, setSavedFlash] = useState(false)
+
+  useEffect(() => {
+    let cancelled = false
+    void (async () => {
+      setLoading(true)
+      setLoadError(false)
+      try {
+        const found = await getExcursion(id)
+        if (cancelled) return
+        if (!found) {
+          setLoadError(true)
+          setExcursion(null)
+        } else {
+          setExcursion(structuredClone(found))
+        }
+      } catch {
+        if (!cancelled) {
+          setLoadError(true)
+          setExcursion(null)
+        }
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [id])
 
   useEffect(() => {
     if (!savedFlash) return
@@ -76,7 +103,15 @@ function ExcursionEditorLoader({ id }: { id: string }) {
     return () => window.clearTimeout(timer)
   }, [savedFlash])
 
-  if (!found || !excursion) {
+  if (loading) {
+    return (
+      <Box sx={{ minHeight: '40vh', display: 'grid', placeItems: 'center' }}>
+        <CircularProgress size={32} />
+      </Box>
+    )
+  }
+
+  if (loadError || !excursion) {
     return <MissingExcursion />
   }
 
@@ -267,15 +302,17 @@ function ExcursionEditor({
     updatePlace(placeId, { links })
   }
 
-  function handleSave() {
+  async function handleSave() {
     setSaveError(null)
     try {
-      const saved = saveExcursion(excursion)
+      const saved = await saveExcursion(excursion)
       setExcursion(saved)
       onSaved()
-    } catch {
+    } catch (e) {
       setSaveError(
-        'Не удалось сохранить: слишком много данных для localStorage. Уменьшите число или размер фото.',
+        e instanceof Error
+          ? e.message
+          : 'Не удалось сохранить экскурсию. Попробуйте ещё раз.',
       )
     }
   }
@@ -618,7 +655,11 @@ function ExcursionEditor({
           gap: 1.5,
         }}
       >
-        <Button variant="contained" size="large" onClick={handleSave}>
+        <Button
+          variant="contained"
+          size="large"
+          onClick={() => void handleSave()}
+        >
           Сохранить
         </Button>
         <Button size="large" onClick={onCancel}>

@@ -1,12 +1,16 @@
-export type { Excursion } from './types'
+export type { Excursion, ExcursionRun, ExcursionRunStatus } from './types'
+export { isRunLive } from './mappers'
 export {
   createExcursion,
+  getActiveRunForExcursion,
   getExcursion,
-  getRunningExcursionId,
-  isExcursionRunning,
+  getExcursionForRun,
+  getRun,
+  listActiveRuns,
   listExcursions,
   removeExcursion,
   saveExcursion,
-  startExcursionRun as startExcursion,
-  stopExcursionRun as stopExcursion,
-} from './storage'
+  startExcursion,
+  stopExcursionRun,
+  subscribeRun,
+} from './api'

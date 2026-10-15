@@ -9,9 +9,24 @@ import { QRCodeSVG } from 'qrcode.react'
 
 type Props = {
   url: string
+  startedAt?: string
+  endsAt?: string
 }
 
-export function RunQrPanel({ url }: Props) {
+function formatTime(iso: string): string {
+  try {
+    return new Intl.DateTimeFormat('ru-RU', {
+      day: 'numeric',
+      month: 'short',
+      hour: '2-digit',
+      minute: '2-digit',
+    }).format(new Date(iso))
+  } catch {
+    return iso
+  }
+}
+
+export function RunQrPanel({ url, startedAt, endsAt }: Props) {
   const [copied, setCopied] = useState(false)
 
   async function handleCopy() {
@@ -56,12 +71,15 @@ export function RunQrPanel({ url }: Props) {
         <Typography
           variant="body2"
           color="text.secondary"
-          sx={{ mt: 0.5, mb: 1.5 }}
+          sx={{ mt: 0.5, mb: 1 }}
         >
-          Сканирование открывает страницу экскурсии. На другом устройстве данные
-          появятся только после бэкенда — сейчас тот же браузер / тот же origin с
-          уже сохранёнными данными.
+          Уникальная ссылка этой сессии. Работает у всех, пока запуск активен.
         </Typography>
+        {startedAt && endsAt ? (
+          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1.5 }}>
+            {formatTime(startedAt)} — {formatTime(endsAt)}
+          </Typography>
+        ) : null}
         <Stack
           direction="row"
           spacing={1}
@@ -80,7 +98,7 @@ export function RunQrPanel({ url }: Props) {
           <IconButton
             size="small"
             aria-label="Скопировать ссылку"
-            onClick={handleCopy}
+            onClick={() => void handleCopy()}
           >
             <ContentCopyIcon fontSize="small" />
           </IconButton>

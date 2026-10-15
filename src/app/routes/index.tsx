@@ -38,7 +38,7 @@ export function AppRoutes() {
           />
           <Route path="/cabinet/login" element={<Navigate to="/auth/login" replace />} />
 
-          <Route path="/e/:excursionId" element={<VisitorPage />} />
+          <Route path="/e/:runId" element={<VisitorPage />} />
           <Route
             path="/cabinet"
             element={

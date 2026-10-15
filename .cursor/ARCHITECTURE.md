@@ -55,7 +55,7 @@ Aliases (как в Nemesis): только `@layer/*`.
 
 | Ответственность | Slice |
 |---|---|
-| CRUD + running + visitorUrl | `@entities/excursion` |
+| CRUD + runs (start/stop) + visitorUrl | `@entities/excursion` |
 | Типы/хелперы точки | `@entities/place` |
 | Логин / сессия / RequireAuth | `@features/auth` |
 | Файл → PlaceImage | `@features/upload-image` |

@@ -1,13 +1,17 @@
-export type { Excursion } from './model'
+export type { Excursion, ExcursionRun, ExcursionRunStatus } from './model'
 export {
   createExcursion,
+  getActiveRunForExcursion,
   getExcursion,
-  getRunningExcursionId,
-  isExcursionRunning,
+  getExcursionForRun,
+  getRun,
+  isRunLive,
+  listActiveRuns,
   listExcursions,
   removeExcursion,
   saveExcursion,
   startExcursion,
-  stopExcursion,
+  stopExcursionRun,
+  subscribeRun,
 } from './model'
 export { visitorUrl } from './lib'

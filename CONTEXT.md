@@ -7,23 +7,23 @@
 
 Авторская экскурсия / longread по историческому центру **Гродно** («Музы Зильбера») + кабинет экскурсовода.
 
-- **Стек:** React + Vite + TypeScript + MUI + react-router-dom + Supabase Auth
+- **Стек:** React + Vite + TypeScript + MUI + react-router-dom + Supabase (Auth + Postgres)
 - **Архитектура:** FSD lite (`app` → `pages` → `widgets` → `features` → `entities` → `shared`)
 - **Деплой:** Vercel (Hobby), репозиторий GitHub `shlev9d/local-git`
-- **Бэкенд:** Supabase project `local-gid` (Auth уже; Postgres/Storage — дальше)
-- **Источник данных экскурсий:** пока `localStorage` (`musy.excursions`); seed из `entities/excursion/model/seed-data.json`
-- **Медиа:** `public/icons/*.jpg` + загруженные в кабинете (data URL)
+- **Бэкенд:** Supabase project `local-gid`
+- **Источник данных экскурсий:** Postgres `excursions` (JSONB `places`); без авто-seed
+- **Публичный запуск:** таблица `excursion_runs` — уникальная ссылка на каждый «Запустить»
+- **Медиа:** пока data URL в `places` / файлы `public/icons` (Storage — следующий шаг)
 
 Два контура в одном SPA:
 - `/` → `/auth/login`; также `/auth/register`, `/auth/forgot-password`, `/auth/reset-password`
-- `/cabinet` — кабинет экскурсовода (только с сессией Supabase)
-- `/e/:excursionId` — longread посетителя (ссылка из QR при «Запустить»)
+- `/cabinet` — кабинет гида (свои экскурсии + список всех активных сессий на сервере)
+- `/e/:runId` — longread посетителя **без auth** (QR); доступен пока run `active` и `ends_at > now`
 
-«Запустить» пишет `musy.runningExcursionId` в localStorage, показывает QR на `/e/{id}`.  
-`/e/:id` открывается **только** если эта экскурсия запущена; иначе — сообщение «не запущена».  
-«Остановить» снимает флаг — страница посетителя сразу недоступна (в том же браузере).  
-Ограничение: флаг и данные только в localStorage этого устройства.  
-Отзывы / таймер / синхронизация устройств — пока не делаем.
+«Запустить» создаёт `excursion_runs` (`started_at`, `ends_at` = старт + duration), QR на `/e/{runId}`.  
+«Остановить» → `status = stopped`. Visitor подписан на Realtime.  
+Несколько гидов могут иметь параллельные активные сессии.  
+Отзывы — пока не делаем.
 
 ## Репозиторий и деплой
 
@@ -64,7 +64,7 @@ src/
   shared/api/supabase  # единый клиент
   shared/lib/          # compress-image
 public/icons/
-supabase/migrations/   # SQL схема (ещё не обязательна для Auth)
+supabase/migrations/   # 001 excursions + runs; 002 storage bucket
 ```
 
 Aliases: `@app/*` … `@shared/*`. Импорты: `@layer/slice` или `@layer/slice/segment`.  
@@ -79,10 +79,11 @@ Aliases: `@app/*` … `@shared/*`. Импорты: `@layer/slice` или `@layer
 | Auth | Supabase Email (регистрация без confirm, сброс пароля) |
 | Клиент | `@shared/api/supabase` → `@features/auth` |
 | Сессия | Supabase Auth (SDK), не `musy.cabinet.session` |
-| Экскурсии | пока `localStorage` ключ `musy.excursions` |
-| Seed | при первом заходе — «Музы Зильбера» из `seed-data.json`, 90 мин |
+| Экскурсии | Supabase `excursions` (owner = текущий user) |
+| Запуск | `excursion_runs` → URL `/e/{runId}`, QR в кабинете |
+| Seed | нет — пустая БД, контент вручную |
 
-Модель экскурсии:
+Модель:
 
 ```ts
 type Excursion = {
@@ -92,12 +93,20 @@ type Excursion = {
   places: PlacesData
   updatedAt: string // ISO
 }
+
+type ExcursionRun = {
+  id: string // публичный путь
+  excursionId: string
+  excursionTitle: string
+  status: 'active' | 'stopped'
+  startedAt: string
+  endsAt: string
+}
 ```
 
-Редактор: название, общее время, CRUD точек (порядок ↑↓), у точки — title, карта, description, images, links.  
-Фото: `@features/upload-image` + `@shared/lib/compress-image` → `data:` URL.  
-«Запустить» → `@entities/excursion` (`startExcursion`) + `@widgets/run-qr-panel`. «Отзывы» — disabled.  
-Лимит: localStorage (~5 МБ).
+Редактор: название, общее время, CRUD точек.  
+Фото: пока data URL (`upload-image` + compress).  
+«Запустить» / «Остановить» + блок «Активные сессии на сервере». «Отзывы» — disabled.
 
 ## Модель данных (seed / Place)
 
@@ -169,6 +178,13 @@ https://yandex.ru/maps/-/CXqJZHy-
 | `entities/*/README.md`, `features/auth/README.md` | примеры slice-доки |
 
 ## История изменений
+
+### 2026-10-15 — Экскурсии и публичные сессии в Supabase
+
+- Таблицы `excursions` + `excursion_runs` (миграция `001_init.sql`); без seed.
+- Кабинет: async CRUD; «Запустить» → уникальный `/e/{runId}`, `started_at` / `ends_at`.
+- Visitor без auth + Realtime; список всех активных сессий в кабинете.
+- localStorage экскурсий / running убраны.
 
 ### 2026-10-15 — Supabase Auth (email)
 

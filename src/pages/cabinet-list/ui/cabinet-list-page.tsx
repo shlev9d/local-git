@@ -1,28 +1,32 @@
 import AddIcon from '@mui/icons-material/Add'
 import LogoutIcon from '@mui/icons-material/Logout'
+import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
+import CircularProgress from '@mui/material/CircularProgress'
 import Container from '@mui/material/Container'
 import Divider from '@mui/material/Divider'
 import IconButton from '@mui/material/IconButton'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link as RouterLink, useNavigate } from 'react-router-dom'
 import {
   createExcursion,
-  getRunningExcursionId,
+  isRunLive,
+  listActiveRuns,
   listExcursions,
   removeExcursion,
   startExcursion,
-  stopExcursion,
+  stopExcursionRun,
   visitorUrl,
   type Excursion,
+  type ExcursionRun,
 } from '@entities/excursion'
 import { signOut } from '@features/auth/model'
 import { RunQrPanel } from '@widgets/run-qr-panel'
 
-function formatUpdatedAt(iso: string): string {
+function formatDateTime(iso: string): string {
   try {
     return new Intl.DateTimeFormat('ru-RU', {
       day: 'numeric',
@@ -36,14 +40,65 @@ function formatUpdatedAt(iso: string): string {
   }
 }
 
+async function loadCabinetData(): Promise<{
+  excursions: Excursion[]
+  activeRuns: ExcursionRun[]
+}> {
+  const [excursions, activeRuns] = await Promise.all([
+    listExcursions(),
+    listActiveRuns(),
+  ])
+  return { excursions, activeRuns }
+}
+
 export function CabinetListPage() {
   const navigate = useNavigate()
-  const [excursions, setExcursions] = useState(listExcursions)
-  const [runningId, setRunningId] = useState<string | null>(getRunningExcursionId)
+  const [excursions, setExcursions] = useState<Excursion[]>([])
+  const [activeRuns, setActiveRuns] = useState<ExcursionRun[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const [pendingId, setPendingId] = useState<string | null>(null)
 
-  function handleCreate() {
-    const created = createExcursion()
-    navigate(`/cabinet/excursions/${created.id}`)
+  async function refresh() {
+    const data = await loadCabinetData()
+    setExcursions(data.excursions)
+    setActiveRuns(data.activeRuns)
+  }
+
+  useEffect(() => {
+    let cancelled = false
+    void (async () => {
+      setLoading(true)
+      setError(null)
+      try {
+        const data = await loadCabinetData()
+        if (cancelled) return
+        setExcursions(data.excursions)
+        setActiveRuns(data.activeRuns)
+      } catch (e) {
+        if (!cancelled) {
+          setError(e instanceof Error ? e.message : 'Не удалось загрузить данные')
+        }
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  async function handleCreate() {
+    setPendingId('create')
+    setError(null)
+    try {
+      const created = await createExcursion()
+      navigate(`/cabinet/excursions/${created.id}`)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Не удалось создать')
+    } finally {
+      setPendingId(null)
+    }
   }
 
   async function handleLogout() {
@@ -51,21 +106,59 @@ export function CabinetListPage() {
     navigate('/auth/login', { replace: true })
   }
 
-  function handleDelete(excursion: Excursion) {
+  async function handleDelete(excursion: Excursion) {
     if (!window.confirm(`Удалить экскурсию «${excursion.title}»?`)) return
-    removeExcursion(excursion.id)
-    setRunningId(getRunningExcursionId())
-    setExcursions(listExcursions())
+    setPendingId(excursion.id)
+    setError(null)
+    try {
+      await removeExcursion(excursion.id)
+      await refresh()
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Не удалось удалить')
+    } finally {
+      setPendingId(null)
+    }
   }
 
-  function handleStart(excursion: Excursion) {
-    startExcursion(excursion.id)
-    setRunningId(excursion.id)
+  async function handleStart(excursion: Excursion) {
+    setPendingId(excursion.id)
+    setError(null)
+    try {
+      await startExcursion(excursion.id)
+      await refresh()
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Не удалось запустить')
+    } finally {
+      setPendingId(null)
+    }
   }
 
-  function handleStop() {
-    stopExcursion()
-    setRunningId(null)
+  async function handleStop(runId: string) {
+    setPendingId(runId)
+    setError(null)
+    try {
+      await stopExcursionRun(runId)
+      await refresh()
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Не удалось остановить')
+    } finally {
+      setPendingId(null)
+    }
+  }
+
+  const myActiveByExcursion = new Map<string, ExcursionRun>()
+  for (const run of activeRuns) {
+    if (!myActiveByExcursion.has(run.excursionId)) {
+      myActiveByExcursion.set(run.excursionId, run)
+    }
+  }
+
+  if (loading) {
+    return (
+      <Box sx={{ minHeight: '40vh', display: 'grid', placeItems: 'center' }}>
+        <CircularProgress size={32} />
+      </Box>
+    )
   }
 
   return (
@@ -87,8 +180,8 @@ export function CabinetListPage() {
             Экскурсии
           </Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-            Создавайте и редактируйте маршруты. Данные хранятся локально в
-            браузере.
+            Создавайте маршруты и запускайте публичные сессии с QR для
+            посетителей.
           </Typography>
         </Box>
         <IconButton
@@ -100,6 +193,12 @@ export function CabinetListPage() {
         </IconButton>
       </Stack>
 
+      {error ? (
+        <Alert severity="error" sx={{ mb: 2 }}>
+          {error}
+        </Alert>
+      ) : null}
+
       <Stack
         direction={{ xs: 'column', sm: 'row' }}
         spacing={1.5}
@@ -108,7 +207,8 @@ export function CabinetListPage() {
         <Button
           variant="contained"
           startIcon={<AddIcon />}
-          onClick={handleCreate}
+          onClick={() => void handleCreate()}
+          disabled={pendingId === 'create'}
         >
           Создать экскурсию
         </Button>
@@ -116,8 +216,8 @@ export function CabinetListPage() {
 
       <Stack divider={<Divider />} spacing={0}>
         {excursions.map((excursion) => {
-          const isRunning = runningId === excursion.id
-          const url = visitorUrl(excursion.id)
+          const run = myActiveByExcursion.get(excursion.id)
+          const isRunning = Boolean(run && isRunLive(run))
 
           return (
             <Box key={excursion.id} sx={{ py: 2.5 }}>
@@ -146,7 +246,7 @@ export function CabinetListPage() {
                   <Typography variant="body2" color="text.secondary">
                     {excursion.durationMinutes} мин ·{' '}
                     {Object.keys(excursion.places).length} точек · обновлено{' '}
-                    {formatUpdatedAt(excursion.updatedAt)}
+                    {formatDateTime(excursion.updatedAt)}
                   </Typography>
                 </Box>
                 <Stack
@@ -163,12 +263,13 @@ export function CabinetListPage() {
                   >
                     Редактировать
                   </Button>
-                  {isRunning ? (
+                  {isRunning && run ? (
                     <Button
                       variant="contained"
                       color="inherit"
                       size="small"
-                      onClick={handleStop}
+                      disabled={pendingId === run.id}
+                      onClick={() => void handleStop(run.id)}
                     >
                       Остановить
                     </Button>
@@ -176,7 +277,8 @@ export function CabinetListPage() {
                     <Button
                       variant="contained"
                       size="small"
-                      onClick={() => handleStart(excursion)}
+                      disabled={pendingId === excursion.id}
+                      onClick={() => void handleStart(excursion)}
                     >
                       Запустить
                     </Button>
@@ -187,14 +289,21 @@ export function CabinetListPage() {
                   <Button
                     size="small"
                     color="inherit"
-                    onClick={() => handleDelete(excursion)}
+                    disabled={pendingId === excursion.id}
+                    onClick={() => void handleDelete(excursion)}
                   >
                     Удалить
                   </Button>
                 </Stack>
               </Stack>
 
-              {isRunning ? <RunQrPanel url={url} /> : null}
+              {isRunning && run ? (
+                <RunQrPanel
+                  url={visitorUrl(run.id)}
+                  startedAt={run.startedAt}
+                  endsAt={run.endsAt}
+                />
+              ) : null}
             </Box>
           )
         })}
@@ -205,6 +314,38 @@ export function CabinetListPage() {
           Пока нет экскурсий. Создайте первую.
         </Typography>
       ) : null}
+
+      <Box sx={{ mt: 6 }}>
+        <Typography variant="h5" component="h2" sx={{ mb: 1 }}>
+          Активные сессии на сервере
+        </Typography>
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+          Все текущие публичные запуски — любых гидов. Ссылка работает до
+          остановки или окончания времени.
+        </Typography>
+        {activeRuns.length === 0 ? (
+          <Typography color="text.secondary">Нет активных сессий.</Typography>
+        ) : (
+          <Stack divider={<Divider />} spacing={0}>
+            {activeRuns.map((run) => (
+              <Box key={run.id} sx={{ py: 2 }}>
+                <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
+                  {run.excursionTitle}
+                </Typography>
+                <Typography variant="body2" color="text.secondary">
+                  {formatDateTime(run.startedAt)} → {formatDateTime(run.endsAt)}
+                </Typography>
+                <Typography
+                  variant="body2"
+                  sx={{ mt: 0.5, wordBreak: 'break-all' }}
+                >
+                  {visitorUrl(run.id)}
+                </Typography>
+              </Box>
+            ))}
+          </Stack>
+        )}
+      </Box>
     </Container>
   )
 }

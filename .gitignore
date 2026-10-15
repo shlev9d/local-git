@@ -15,6 +15,10 @@ dist-ssr
 .env.*
 !.env.example
 
+# Cursor / agent skills (локально, не часть продукта)
+.agents/
+skills-lock.json
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

@@ -1,14 +1,11 @@
 # entities/excursion
 
-Домен экскурсии: хранение в localStorage, seed, флаг «запущена», URL для посетителя.
+CRUD экскурсий и публичные сессии запуска (`excursion_runs`) через Supabase.
 
 ## Public API
 
-- `@entities/excursion` — удобный barrel
-- `@entities/excursion/model` — CRUD, running (`startExcursion` / `stopExcursion`)
-- `@entities/excursion/lib` — `visitorUrl`
+- `@entities/excursion` — barrel
+- `@entities/excursion/model` — async API + типы
+- `@entities/excursion/lib` — `visitorUrl(runId)` → `/e/{runId}`
 
-## Контракты
-
-- Ключи storage: `musy.excursions`, `musy.excursions.seeded`, `musy.runningExcursionId`
-- Одновременно запущена только одна экскурсия
+Seed / localStorage не используются. Контент создаётся в кабинете.

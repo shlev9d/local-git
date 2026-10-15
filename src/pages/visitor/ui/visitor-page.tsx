@@ -1,31 +1,97 @@
 import Alert from '@mui/material/Alert'
+import Box from '@mui/material/Box'
+import CircularProgress from '@mui/material/CircularProgress'
 import Container from '@mui/material/Container'
 import Typography from '@mui/material/Typography'
+import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
-import { getExcursion, isExcursionRunning } from '@entities/excursion/model'
+import {
+  getExcursionForRun,
+  isRunLive,
+  subscribeRun,
+  type Excursion,
+  type ExcursionRun,
+} from '@entities/excursion/model'
 import { getSortedPlaces } from '@entities/place/lib'
 import { ExcursionViewer } from '@widgets/excursion-viewer'
 
 export function VisitorPage() {
-  const { excursionId } = useParams<{ excursionId: string }>()
+  const { runId } = useParams<{ runId: string }>()
+  const [loading, setLoading] = useState(true)
+  const [excursion, setExcursion] = useState<Excursion | null>(null)
+  const [run, setRun] = useState<ExcursionRun | null>(null)
+  const [message, setMessage] = useState<string | null>(null)
 
-  if (!excursionId) {
-    return <Unavailable message="Ссылка на экскурсию неполная." />
-  }
+  useEffect(() => {
+    if (!runId) {
+      setLoading(false)
+      setMessage('Ссылка на экскурсию неполная.')
+      return
+    }
 
-  const excursion = getExcursion(excursionId)
+    let cancelled = false
+    let unsubscribe = () => {}
 
-  if (!excursion) {
+    void (async () => {
+      setLoading(true)
+      setMessage(null)
+      try {
+        const payload = await getExcursionForRun(runId)
+        if (cancelled) return
+        if (!payload) {
+          setExcursion(null)
+          setRun(null)
+          setMessage(
+            'Сессия не найдена или уже завершена. Попросите экскурсовода запустить снова и отсканируйте новый QR.',
+          )
+          setLoading(false)
+          return
+        }
+        setExcursion(payload.excursion)
+        setRun(payload.run)
+        setLoading(false)
+
+        unsubscribe = subscribeRun(runId, (next) => {
+          if (cancelled) return
+          if (!next || !isRunLive(next)) {
+            setRun(next)
+            setMessage(
+              'Экскурсия остановлена или время сессии истекло.',
+            )
+          } else {
+            setRun(next)
+            setMessage(null)
+          }
+        })
+      } catch (e) {
+        if (cancelled) return
+        setMessage(e instanceof Error ? e.message : 'Не удалось открыть экскурсию')
+        setLoading(false)
+      }
+    })()
+
+    return () => {
+      cancelled = true
+      unsubscribe()
+    }
+  }, [runId])
+
+  if (loading) {
     return (
-      <Unavailable message="Экскурсия не найдена или данные недоступны в этом браузере." />
+      <Box sx={{ minHeight: '40vh', display: 'grid', placeItems: 'center' }}>
+        <CircularProgress size={32} />
+      </Box>
     )
   }
 
-  if (!isExcursionRunning(excursionId)) {
+  if (message || !excursion || !run || !isRunLive(run)) {
     return (
       <Unavailable
-        title={excursion.title}
-        message="Экскурсия сейчас не запущена. Дождитесь старта от экскурсовода и отсканируйте QR снова."
+        title={excursion?.title}
+        message={
+          message ??
+          'Экскурсия сейчас недоступна. Дождитесь нового запуска от экскурсовода.'
+        }
       />
     )
   }
