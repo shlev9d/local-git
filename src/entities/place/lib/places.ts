@@ -32,6 +32,7 @@ export function createEmptyPlace(sortOrder = 0): Place {
     link: '',
     images: [],
     description: null,
+    hints: '',
     links: [],
     sortOrder,
   }

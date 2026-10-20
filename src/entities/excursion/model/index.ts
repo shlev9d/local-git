@@ -1,15 +1,37 @@
-export type { Excursion, ExcursionRun, ExcursionRunStatus } from './types'
-export { isRunLive } from './mappers'
+export type {
+  Excursion,
+  ExcursionReview,
+  ExcursionRun,
+  ExcursionRunReport,
+  ExcursionRunStatus,
+  ExcursionStats,
+  RunTimelineEvent,
+} from './types'
+export {
+  formatTimelineLabel,
+  isRunLive,
+  isRunReviewable,
+  REVIEW_WINDOW_MS,
+} from './mappers'
 export {
   getActiveRunForExcursion,
   getExcursion,
   getExcursionForRun,
+  getExcursionStats,
+  getGuideRunPayload,
   getRun,
+  getVisitorSession,
   listActiveRuns,
+  listExcursionReports,
+  listExcursionReviews,
   listExcursions,
+  listRunTimeline,
+  recordGuidePlaceArrival,
   removeExcursion,
   saveExcursion,
   startExcursion,
   stopExcursionRun,
+  submitRunReview,
   subscribeRun,
+  touchRunVisitor,
 } from './api'

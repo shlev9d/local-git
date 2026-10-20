@@ -17,15 +17,20 @@
 
 Два контура в одном SPA:
 - `/` → `/auth/login`; также `/auth/register`, `/auth/forgot-password`, `/auth/reset-password`
-- `/cabinet` — кабинет гида (свои экскурсии + список всех активных сессий на сервере)
+- `/cabinet` — кабинет гида (свои экскурсии + свои активные сессии)
 - `/cabinet/excursions/new` — черновик новой экскурсии (в БД только после «Сохранить»)
 - `/cabinet/excursions/:id` — редактор существующей
-- `/e/:runId` — longread посетителя **без auth** (QR); доступен пока run `active` и `ends_at > now`
+- `/cabinet/excursions/:id/stats` — статистика (посетители, отзывы, таймлайны); `/reports` → redirect
+- `/cabinet/runs/:runId` — экран гида (подсказки, меню, QR fullscreen, таймер)
+- `/e/:runId` — экран посетителя **без auth** (QR); live + 10 мин после стопа/истечения (для отзыва)
 
-«Запустить» создаёт `excursion_runs` (`started_at`, `ends_at` = старт + duration), QR на `/e/{runId}`.  
-«Остановить» → `status = stopped`. Visitor подписан на Realtime.  
-Несколько гидов могут иметь параллельные активные сессии.  
-Отзывы — пока не делаем.
+«Запустить» создаёт `excursion_runs` и открывает экран гида; посетители — `/e/{runId}`.  
+«Остановить» → `status = stopped` (с экрана гида или из списка). Visitor/гид подписаны на Realtime.  
+Актуальная точка группы: `excursion_runs.current_place_id` (гид); у visitor — подсветка + «К актуальной»; просмотр меню свободный.  
+Подсказки гида — таблица `place_hints` (только владелец по RLS); visitor/anon не читают.  
+Несколько гидов могут вести параллельные сессии; в кабинете каждый видит только свои.  
+Отзывы: 0–5 ×0.5, текст ≤500; только после посещения (live → `excursion_run_visitors`); unique(run, device); окно 10 мин после конца (без контента точек); «Не сейчас» в состоянии страницы.  
+Уникальные посетители: `gid.device_id` → `excursion_run_visitors` (только пока live).
 
 ## Репозиторий и деплой
 
@@ -59,14 +64,14 @@ SSH-ключ для GitHub: `~/.ssh/id_ed25519_github` (комментарий `
 src/
   main.tsx             # @app/index
   app/                 # тема, маршруты
-  pages/               # auth (login/register/…), cabinet-list, excursion-editor, visitor
-  widgets/             # excursion-viewer, place-section, side-menu, run-qr-panel
-  features/            # auth, upload-image
+  pages/               # auth, cabinet-list, excursion-editor, excursion-stats, guide-run, visitor
+  widgets/             # excursion-viewer, place-section, side-menu, run-qr-panel, run-timeline-report
+  features/            # auth, upload-image, submit-review
   entities/            # excursion, place
   shared/api/supabase  # единый клиент
-  shared/lib/          # compress-image
+  shared/lib/          # compress-image, device-id
 public/                # favicon
-supabase/migrations/   # 001 схема; 002 storage; 003 route_map_url
+supabase/migrations/   # 001…008 (+ current_place маяк)
 ```
 
 Aliases: `@app/*` … `@shared/*`. Импорты: `@layer/slice` или `@layer/slice/segment`.  
@@ -84,7 +89,7 @@ Aliases: `@app/*` … `@shared/*`. Импорты: `@layer/slice` или `@layer
 | Экскурсии | Supabase `excursions` / `places` / … |
 | Создание | черновик в редакторе; в БД/Storage — только после «Сохранить» |
 | Удаление | из списка кабинета сразу (БД + папка Storage) |
-| Запуск | `excursion_runs` → `/e/{runId}` |
+| Запуск | `excursion_runs` → экран гида `/cabinet/runs/:runId`; visitor `/e/{runId}` |
 | Seed / icons | удалены; контент только из БД / Storage |
 
 Модель на клиенте:
@@ -95,18 +100,18 @@ type Place = {
   link: string // карта
   images: { link: string; title: string }[] // после save = URL Storage; в черновике = data URL
   description: string | null
+  hints: string // только гид
   links: { id: number; title: string; link: string }[]
   sortOrder: number
 }
 ```
 
-БД: `excursions` (`route_map_url` — общий маршрут) → `places` → `place_images` | `place_links`; `excursion_runs`.
+БД: `excursions` → `places` → `place_images` | `place_links` | `place_hints`; `excursion_runs` → events / visitors / reviews.
 
 ## UI / UX договорённости
 
-- Макет: longread + правое sticky-меню (на mobile — FAB → Drawer).
-- Между секциями мест — MUI `Divider`.
-- Якоря: `#place-{id}`, scroll-spy через `IntersectionObserver`.
+- Не longread: на экране одна активная точка; меню переключает контент (visitor и гид).
+- Правое sticky-меню (на mobile — FAB → Drawer).
 - Пустые `images` / `links` и `description: null` не показывать.
 - Клик по фото → fullscreen viewer (zoom колёсиком/кнопками, rotate 90°, pan при zoom > 1).
 - `place.link` с `http(s)` открывается как есть; иначе раньше был fallback на Google Search (сейчас у всех Яндекс URL).
@@ -118,6 +123,42 @@ type Place = {
 - Seed: `seed-data.json`, `public/icons/*.jpg`, хардкод общего маршрута Яндекс
 - localStorage для экскурсий / running / демо-сессии
 - Промежуточные JSON/docx портфолио
+
+## Известные ограничения (простым языком)
+
+**Уже закрыто:** подсказки гида не торчат в публичном API; в кабинете видны только свои запуски.
+
+Что ещё слабее, чем хотелось бы для «открытого интернета»:
+
+1. **Отзывы и «уникальные посетители»** — считаем по метке в браузере (`gid.device_id`). Другой телефон / инкогнито / очистка данных = новый человек. Для своих групп ок; от накрутки не защищает.
+2. **Залогиненный гид теоретически может узнать чужие live-сессии** через API (не через кабинет). Нужно, чтобы под логином открывался чужой `/e/:runId` как visitor. Кабинет чужих не показывает.
+3. **Нет автотестов** — поломку окон live / 10 мин на отзыв / RLS ловят только руками.
+4. **«Сохранить» экскурсию** — при обрыве сети часть точек/фото может записаться, часть нет (нет одной транзакции).
+5. **Падение одного экрана** может унести всё приложение (нет Error Boundary).
+
+Для демо и soft launch с знакомыми гидами пункты 1–2 обычно приемлемы. Перед массовым публичным QR важнее 1 и 3.
+
+## Планы (бэклог, не сделано)
+
+Статус: **запланировано** (2026-10-20). Порядок — ориентир, не жёсткий спринт.
+
+1. **UI под user-flow + шрифт**  
+   Пересобрать интерфейс под реальный сценарий гида/посетителя; обновить типографику.
+
+2. **Картинки: увеличение и свайпы**  
+   Просмотр фото с зумом и жестами свайпа (галерея в пределах точки).
+
+3. **Планшетный режим для гида**  
+   Отдельный режим (планшет): на экране в основном **только фото** текущей точки — зум и боковой скролл внутри точки.  
+   На последнем фото / в конце точки — действие «Дальше» / следующая точка (**уточнить UX**). Переход в режим подсказок.  
+   *(Детали кнопки перехода — додумать при реализации.)*
+
+4. **Подсветка активной точки у посетителей** — ✅ сделано (2026-10-21)  
+   Маяк `excursion_runs.current_place_id`: гид двигает только «Дальше» (меню = просмотр подсказок). Visitor листает свободно; подсветка + «К актуальной». Автопрыжок не делаем.
+
+5. **Лёгкие картинки без потери качества + быстрая отдача**  
+   Максимально ужать вес изображений при сохранении качества; быстрый показ.  
+   Либо сначала лоадер/прогрев контента, чтобы дальше у пользователя всё открывалось плавно.
 
 ## Правила агента и архитектура (нужное)
 
@@ -132,6 +173,53 @@ type Place = {
 | `entities/*/README.md`, `features/auth/README.md` | примеры slice-доки |
 
 ## История изменений
+
+### 2026-10-21 — Маяк актуальной точки (гид ↔ visitor)
+
+- `current_place_id` на `excursion_runs`; гид обновляет при «Дальше» / меню.
+- Visitor: подсветка в меню + «К актуальной точке» (без автопрыжка).
+- Миграция: `008_run_current_place.sql`.
+
+### 2026-10-20 — Зафиксирован бэклог UX
+
+- В `CONTEXT.md` → «Планы»: UI/шрифт; фото зум+свайп; планшет гида (только фото); подсветка/синхрон активной точки; сжатие/лоадер медиа.
+
+### 2026-10-20 — Подсказки и запуски только свои
+
+- `place_hints`: подсказки вне `places`; RLS только владельцу (anon не видит даже через API).
+- Кабинет / RLS: активные запуски только `owner_id = auth.uid()`; authenticated ещё может читать reviewable run чужого гида для `/e/:runId` под логином.
+- Миграция: `007_secure_hints_own_runs.sql` (и правки 001 / 004).
+
+### 2026-10-20 — Отзывы посетителей и статистика
+
+- Visitor: контент только пока live; после конца — экран отзыва на 10 мин (стоп или истечение по таймеру); «Не сейчас».
+- Отзыв только если device в `excursion_run_visitors` (live); unique(run, device); excursion_id = run; places после конца по RLS недоступны.
+- Кабинет → «Статистика» → `/cabinet/excursions/:id/stats`; `/reports` redirect.
+- Миграция: `006_reviews_visitors.sql`.
+
+### 2026-10-20 — Просмотр отчётов по экскурсии
+
+- Кабинет → «Отчёты» → `/cabinet/excursions/:id/reports` (заменено статистикой, см. выше).
+- Список завершённых сессий + таймлайн; данные из `excursion_run_events`.
+
+### 2026-10-20 — «Дальше» и отчёт по времени у гида
+
+- Кнопка «Дальше» / на последней «Завершить»; переходы пишутся в `excursion_run_events`.
+- Меню тоже фиксирует время смены точки.
+- После стопа — экран отчёта (начало → точки → конец).
+- Миграция: `005_run_events.sql`.
+
+### 2026-10-20 — Одна точка на экране вместо longread
+
+- Visitor и гид: меню выбирает активную точку, контент только по ней.
+- Убраны якоря / scroll-spy по секциям.
+
+### 2026-10-20 — Экран гида и подсказки на точках
+
+- `places.hints`; поле в редакторе; visitor select без hints.
+- «Запустить» → `/cabinet/runs/:runId`: меню как у visitor, контент = подсказки.
+- QR fullscreen (чёрный фон) из меню; старт / elapsed / «Остановить».
+- Миграция: `004_place_hints.sql` (и колонка в `001_init.sql`).
 
 ### 2026-10-15 — Черновик до Save + создание без пустой записи
 

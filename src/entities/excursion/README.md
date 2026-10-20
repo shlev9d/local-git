@@ -4,8 +4,9 @@ CRUD экскурсий и публичные сессии через Supabase (
 
 ## БД
 
-`excursions` (+ `route_map_url`) → `places` → `place_images` / `place_links`  
-`excursion_runs` — публичный `/e/{runId}`
+`excursions` → `places` → `place_images` / `place_links` / `place_hints` (только владелец)  
+`excursion_runs` — публичный `/e/{runId}`; гид — `/cabinet/runs/{runId}`  
+`excursion_run_events` — таймлайн старт / точки / стоп для отчёта гида
 
 ## Public API
 

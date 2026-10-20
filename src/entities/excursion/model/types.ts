@@ -20,6 +20,8 @@ export type ExcursionRun = {
   ownerId: string
   excursionTitle: string
   status: ExcursionRunStatus
+  /** Актуальная точка группы (гид); null — ещё не задана */
+  currentPlaceId: string | null
   startedAt: string
   endsAt: string
   updatedAt: string
@@ -31,9 +33,66 @@ export type ExcursionRunRow = {
   owner_id: string
   excursion_title: string
   status: ExcursionRunStatus
+  current_place_id: string | null
   started_at: string
   ends_at: string
   updated_at: string
+}
+
+export type RunEventKind = 'started' | 'place' | 'stopped'
+
+export type RunTimelineEvent = {
+  id: string
+  runId: string
+  kind: RunEventKind
+  placeId: string | null
+  placeIndex: number | null
+  placeTitle: string
+  occurredAt: string
+}
+
+/** Завершённая сессия с таймлайном для списка отчётов */
+export type ExcursionRunReport = {
+  run: ExcursionRun
+  events: RunTimelineEvent[]
+  visitorCount: number
+}
+
+export type ExcursionReview = {
+  id: string
+  runId: string
+  excursionId: string
+  deviceId: string
+  rating: number
+  comment: string
+  createdAt: string
+}
+
+export type ExcursionReviewRow = {
+  id: string
+  run_id: string
+  excursion_id: string
+  device_id: string
+  rating: number
+  comment: string
+  created_at: string
+}
+
+export type ExcursionStats = {
+  reports: ExcursionRunReport[]
+  reviews: ExcursionReview[]
+  totalVisitors: number
+  averageRating: number | null
+}
+
+export type RunEventRow = {
+  id: string
+  run_id: string
+  kind: RunEventKind
+  place_id: string | null
+  place_index: number | null
+  place_title: string
+  occurred_at: string
 }
 
 export type PlaceImageRow = {
@@ -59,6 +118,8 @@ export type PlaceRow = {
   title: string
   map_link: string
   description: string | null
+  /** Только у владельца; у visitor отсутствует */
+  place_hints?: { content: string } | { content: string }[] | null
   place_images?: PlaceImageRow[] | null
   place_links?: PlaceLinkRow[] | null
 }

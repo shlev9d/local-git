@@ -513,6 +513,17 @@ function ExcursionEditor({
                 multiline
                 minRows={3}
               />
+              <TextField
+                label="Подсказки гиду"
+                value={place.hints}
+                onChange={(e) =>
+                  updatePlace(placeId, { hints: e.target.value })
+                }
+                fullWidth
+                multiline
+                minRows={3}
+                helperText="Видно только на экране гида при запуске; посетителю не показывается"
+              />
 
               <Box>
                 <Stack

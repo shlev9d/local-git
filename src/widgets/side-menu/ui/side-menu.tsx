@@ -1,5 +1,6 @@
 import MenuIcon from '@mui/icons-material/Menu'
 import NearMeOutlinedIcon from '@mui/icons-material/NearMeOutlined'
+import PlaceOutlinedIcon from '@mui/icons-material/PlaceOutlined'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Drawer from '@mui/material/Drawer'
@@ -9,26 +10,36 @@ import ListItemButton from '@mui/material/ListItemButton'
 import ListItemText from '@mui/material/ListItemText'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
-import { useEffect, useState } from 'react'
-import { placeAnchorId } from '@entities/place/lib'
+import { useState, type ReactNode } from 'react'
 import type { PlaceEntry } from '@entities/place/model'
 
 type Props = {
   places: PlaceEntry[]
-  /** Опциональная ссылка на общий маршрут (из данных экскурсии, не хардкод) */
+  /** Точка, которую пользователь сейчас смотрит */
+  activeId: string
+  onSelect: (placeId: string) => void
+  /** Маяк группы (актуальная точка гида); подсветка в меню */
+  focusId?: string | null
   routeMapUrl?: string | null
+  footer?: ReactNode
 }
 
 function MenuContent({
   places,
   activeId,
+  focusId,
+  onSelect,
   onNavigate,
   routeMapUrl,
+  footer,
 }: {
   places: PlaceEntry[]
-  activeId: string | null
+  activeId: string
+  focusId?: string | null
+  onSelect: (placeId: string) => void
   onNavigate: () => void
   routeMapUrl?: string | null
+  footer?: ReactNode
 }) {
   return (
     <Stack sx={{ height: '100%', py: 2, px: 1.5 }} spacing={1}>
@@ -40,84 +51,91 @@ function MenuContent({
       </Typography>
 
       <List dense sx={{ flex: 1, overflow: 'auto', py: 0 }}>
-        {places.map(({ id, place }, index) => (
-          <ListItemButton
-            key={id}
-            component="a"
-            href={`#${placeAnchorId(id)}`}
-            selected={activeId === id}
-            onClick={onNavigate}
-            sx={{
-              borderRadius: 1.5,
-              mb: 0.25,
-              '&.Mui-selected': {
-                bgcolor: 'primary.main',
-                color: 'primary.contrastText',
-                '&:hover': { bgcolor: 'primary.light' },
-              },
-            }}
-          >
-            <ListItemText
-              primary={`${index + 1}. ${place.title || 'Точка'}`}
-              slotProps={{
-                primary: {
-                  variant: 'body2',
-                  noWrap: true,
-                },
+        {places.map(({ id, place }, index) => {
+          const isViewing = activeId === id
+          const isFocus = Boolean(focusId) && focusId === id
+          // Маяк отдельно от «смотрю» — хром маяка только если смотрим другую точку
+          const showFocusMark = isFocus && !isViewing
+          return (
+            <ListItemButton
+              key={id}
+              selected={isViewing}
+              onClick={() => {
+                onSelect(id)
+                onNavigate()
               }}
-            />
-          </ListItemButton>
-        ))}
+              sx={{
+                borderRadius: 1.5,
+                mb: 0.25,
+                borderLeft: 3,
+                borderColor: showFocusMark ? 'secondary.main' : 'transparent',
+                pl: 1.25,
+                '&.Mui-selected': {
+                  bgcolor: 'primary.main',
+                  color: 'primary.contrastText',
+                  '&:hover': { bgcolor: 'primary.light' },
+                },
+                ...(showFocusMark
+                  ? {
+                      bgcolor: 'action.selected',
+                    }
+                  : null),
+              }}
+            >
+              <ListItemText
+                primary={`${index + 1}. ${place.title || 'Точка'}`}
+                secondary={showFocusMark ? 'сейчас группа' : undefined}
+                slotProps={{
+                  primary: {
+                    variant: 'body2',
+                    noWrap: true,
+                  },
+                  secondary: {
+                    variant: 'caption',
+                    sx: { color: 'secondary.main' },
+                  },
+                }}
+              />
+              {showFocusMark ? (
+                <PlaceOutlinedIcon
+                  fontSize="small"
+                  sx={{ ml: 0.5, color: 'secondary.main' }}
+                />
+              ) : null}
+            </ListItemButton>
+          )
+        })}
       </List>
 
-      {routeMapUrl ? (
-        <Button
-          component="a"
-          href={routeMapUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          variant="outlined"
-          startIcon={<NearMeOutlinedIcon />}
-          fullWidth
-          sx={{ mt: 'auto' }}
-        >
-          Общий маршрут
-        </Button>
-      ) : null}
+      <Stack spacing={1} sx={{ mt: 'auto' }}>
+        {footer}
+        {routeMapUrl ? (
+          <Button
+            component="a"
+            href={routeMapUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            variant="outlined"
+            startIcon={<NearMeOutlinedIcon />}
+            fullWidth
+          >
+            Общий маршрут
+          </Button>
+        ) : null}
+      </Stack>
     </Stack>
   )
 }
 
-export function SideMenu({ places, routeMapUrl }: Props) {
-  const [activeId, setActiveId] = useState<string | null>(places[0]?.id ?? null)
+export function SideMenu({
+  places,
+  activeId,
+  onSelect,
+  focusId = null,
+  routeMapUrl,
+  footer,
+}: Props) {
   const [mobileOpen, setMobileOpen] = useState(false)
-
-  useEffect(() => {
-    const nodes = places
-      .map(({ id }) => document.getElementById(placeAnchorId(id)))
-      .filter((node): node is HTMLElement => Boolean(node))
-
-    if (nodes.length === 0) return
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries
-          .filter((entry) => entry.isIntersecting)
-          .sort((a, b) => b.intersectionRatio - a.intersectionRatio)
-
-        if (visible[0]?.target.id) {
-          setActiveId(visible[0].target.id.replace('place-', ''))
-        }
-      },
-      {
-        rootMargin: '-20% 0px -55% 0px',
-        threshold: [0.15, 0.4, 0.7],
-      },
-    )
-
-    nodes.forEach((node) => observer.observe(node))
-    return () => observer.disconnect()
-  }, [places])
 
   return (
     <>
@@ -139,7 +157,10 @@ export function SideMenu({ places, routeMapUrl }: Props) {
         <MenuContent
           places={places}
           activeId={activeId}
+          focusId={focusId}
+          onSelect={onSelect}
           routeMapUrl={routeMapUrl}
+          footer={footer}
           onNavigate={() => undefined}
         />
       </Box>
@@ -171,7 +192,10 @@ export function SideMenu({ places, routeMapUrl }: Props) {
         <MenuContent
           places={places}
           activeId={activeId}
+          focusId={focusId}
+          onSelect={onSelect}
           routeMapUrl={routeMapUrl}
+          footer={footer}
           onNavigate={() => setMobileOpen(false)}
         />
       </Drawer>

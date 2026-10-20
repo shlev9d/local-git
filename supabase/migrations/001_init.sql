@@ -2,6 +2,7 @@
 -- Supabase SQL Editor → Run целиком
 -- Если уже была старая схема (JSONB places / app_runtime) — сначала дроп ниже.
 
+drop table if exists public.excursion_run_events cascade;
 drop table if exists public.place_links cascade;
 drop table if exists public.place_images cascade;
 drop table if exists public.places cascade;
@@ -44,6 +45,12 @@ create table public.places (
 create index places_excursion_id_idx on public.places (excursion_id);
 create index places_sort_idx on public.places (excursion_id, sort_order);
 
+-- Подсказки гида — отдельно; anon сюда не имеет доступа
+create table public.place_hints (
+  place_id uuid primary key references public.places (id) on delete cascade,
+  content text not null default ''
+);
+
 create table public.place_images (
   id uuid primary key default gen_random_uuid(),
   place_id uuid not null references public.places (id) on delete cascade,
@@ -75,6 +82,8 @@ create table public.excursion_runs (
   excursion_title text not null,
   status text not null default 'active'
     check (status in ('active', 'stopped')),
+  -- Точка, на которой сейчас группа (ставит гид; visitor видит маяк)
+  current_place_id uuid references public.places (id) on delete set null,
   started_at timestamptz not null default now(),
   ends_at timestamptz not null,
   created_at timestamptz not null default now(),
@@ -86,6 +95,21 @@ create index excursion_runs_owner_id_idx on public.excursion_runs (owner_id);
 create index excursion_runs_active_idx
   on public.excursion_runs (status, ends_at)
   where status = 'active';
+
+create table public.excursion_run_events (
+  id uuid primary key default gen_random_uuid(),
+  run_id uuid not null references public.excursion_runs (id) on delete cascade,
+  kind text not null
+    check (kind in ('started', 'place', 'stopped')),
+  place_id uuid references public.places (id) on delete set null,
+  place_index integer
+    check (place_index is null or place_index >= 1),
+  place_title text not null default '',
+  occurred_at timestamptz not null default now()
+);
+
+create index excursion_run_events_run_id_idx
+  on public.excursion_run_events (run_id, occurred_at);
 
 -- ---------------------------------------------------------------------------
 -- 2. updated_at + helpers
@@ -179,6 +203,20 @@ as $$
   );
 $$;
 
+create or replace function public.owns_run(p_run_id uuid)
+returns boolean
+language sql
+stable
+security invoker
+as $$
+  select exists (
+    select 1
+    from public.excursion_runs r
+    where r.id = p_run_id
+      and r.owner_id = (select auth.uid())
+  );
+$$;
+
 -- ---------------------------------------------------------------------------
 -- 3. GRANT
 -- ---------------------------------------------------------------------------
@@ -191,6 +229,8 @@ grant insert, update, delete on table public.excursions to authenticated;
 grant select on table public.places to anon, authenticated;
 grant insert, update, delete on table public.places to authenticated;
 
+grant select, insert, update, delete on table public.place_hints to authenticated;
+
 grant select on table public.place_images to anon, authenticated;
 grant insert, update, delete on table public.place_images to authenticated;
 
@@ -200,15 +240,19 @@ grant insert, update, delete on table public.place_links to authenticated;
 grant select on table public.excursion_runs to anon, authenticated;
 grant insert, update on table public.excursion_runs to authenticated;
 
+grant select, insert on table public.excursion_run_events to authenticated;
+
 -- ---------------------------------------------------------------------------
 -- 4. RLS
 -- ---------------------------------------------------------------------------
 
 alter table public.excursions enable row level security;
 alter table public.places enable row level security;
+alter table public.place_hints enable row level security;
 alter table public.place_images enable row level security;
 alter table public.place_links enable row level security;
 alter table public.excursion_runs enable row level security;
+alter table public.excursion_run_events enable row level security;
 
 -- excursions
 create policy "excursions_select_own"
@@ -253,6 +297,24 @@ create policy "places_update_own"
 create policy "places_delete_own"
   on public.places for delete to authenticated
   using (public.owns_excursion(excursion_id));
+
+-- place_hints (только владелец точки)
+create policy "place_hints_select_own"
+  on public.place_hints for select to authenticated
+  using (public.owns_place(place_id));
+
+create policy "place_hints_insert_own"
+  on public.place_hints for insert to authenticated
+  with check (public.owns_place(place_id));
+
+create policy "place_hints_update_own"
+  on public.place_hints for update to authenticated
+  using (public.owns_place(place_id))
+  with check (public.owns_place(place_id));
+
+create policy "place_hints_delete_own"
+  on public.place_hints for delete to authenticated
+  using (public.owns_place(place_id));
 
 -- place_images
 create policy "place_images_select_own"
@@ -313,11 +375,22 @@ create policy "runs_update_own"
 
 create policy "runs_select_authenticated"
   on public.excursion_runs for select to authenticated
-  using (true);
+  using (
+    owner_id = (select auth.uid())
+    or public.is_run_live(excursion_runs)
+  );
 
 create policy "runs_select_live_anon"
   on public.excursion_runs for select to anon
   using (public.is_run_live(excursion_runs));
+
+create policy "run_events_select_own"
+  on public.excursion_run_events for select to authenticated
+  using (public.owns_run(run_id));
+
+create policy "run_events_insert_own"
+  on public.excursion_run_events for insert to authenticated
+  with check (public.owns_run(run_id));
 
 -- ---------------------------------------------------------------------------
 -- 5. Realtime

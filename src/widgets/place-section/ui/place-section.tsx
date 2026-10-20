@@ -4,7 +4,7 @@ import IconButton from '@mui/material/IconButton'
 import Stack from '@mui/material/Stack'
 import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
-import { isExternalUrl, placeAnchorId } from '@entities/place/lib'
+import { isExternalUrl } from '@entities/place/lib'
 import type { Place } from '@entities/place/model'
 import { ImageGallery } from './image-gallery'
 import { UsefulLinks } from './useful-links'
@@ -22,12 +22,9 @@ export function PlaceSection({ id, place, index }: Props) {
 
   return (
     <Box
-      id={placeAnchorId(id)}
       component="section"
-      sx={{
-        scrollMarginTop: { xs: 72, md: 24 },
-        py: { xs: 3, md: 4 },
-      }}
+      aria-labelledby={`place-title-${id}`}
+      sx={{ py: { xs: 1, md: 2 } }}
     >
       <Stack
         direction="row"
@@ -46,7 +43,7 @@ export function PlaceSection({ id, place, index }: Props) {
           >
             Точка {index}
           </Typography>
-          <Typography variant="h4" component="h2">
+          <Typography variant="h4" component="h2" id={`place-title-${id}`}>
             {place.title}
           </Typography>
         </Box>

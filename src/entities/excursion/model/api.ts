@@ -4,29 +4,32 @@ import {
   removeUnusedExcursionImages,
 } from '@shared/lib/excursion-images'
 import { supabase } from '@shared/api/supabase'
+import { getOrCreateDeviceId } from '@shared/lib/device-id'
 import {
   isRunLive,
+  isRunReviewable,
   mapExcursionListRow,
   mapExcursionRunRow,
   mapExcursionWithPlaces,
+  mapReviewRow,
+  mapRunEventRow,
 } from './mappers'
 import type {
   Excursion,
+  ExcursionReview,
+  ExcursionReviewRow,
   ExcursionRun,
+  ExcursionRunReport,
   ExcursionRunRow,
+  ExcursionStats,
   ExcursionWithPlacesRow,
+  RunEventRow,
+  RunTimelineEvent,
 } from './types'
 
 const DEFAULT_DURATION_MINUTES = 90
 
-const EXCURSION_DETAIL_SELECT = `
-  id,
-  title,
-  duration_minutes,
-  route_map_url,
-  owner_id,
-  updated_at,
-  places (
+const PLACE_PUBLIC_FIELDS = `
     id,
     excursion_id,
     sort_order,
@@ -47,6 +50,32 @@ const EXCURSION_DETAIL_SELECT = `
       title,
       url
     )
+`
+
+/** С place_hints — только владелец (RLS); для кабинета / экрана гида */
+const EXCURSION_DETAIL_SELECT = `
+  id,
+  title,
+  duration_minutes,
+  route_map_url,
+  owner_id,
+  updated_at,
+  places (
+    ${PLACE_PUBLIC_FIELDS},
+    place_hints ( content )
+  )
+`
+
+/** Без подсказок — для посетителя (таблица place_hints ему недоступна) */
+const EXCURSION_PUBLIC_SELECT = `
+  id,
+  title,
+  duration_minutes,
+  route_map_url,
+  owner_id,
+  updated_at,
+  places (
+    ${PLACE_PUBLIC_FIELDS}
   )
 `
 
@@ -96,6 +125,20 @@ export async function getExcursion(id: string): Promise<Excursion | null> {
     : null
 }
 
+/** Публичное чтение без колонки hints (visitor). */
+async function getExcursionPublic(id: string): Promise<Excursion | null> {
+  const { data, error } = await supabase
+    .from('excursions')
+    .select(EXCURSION_PUBLIC_SELECT)
+    .eq('id', id)
+    .maybeSingle()
+
+  if (error) asError(error)
+  return data
+    ? mapExcursionWithPlaces(data as unknown as ExcursionWithPlacesRow)
+    : null
+}
+
 async function syncPlaces(excursion: Excursion): Promise<void> {
   const ordered = getSortedPlaces(excursion.places)
   const keepIds = ordered.map((item) => item.id)
@@ -131,6 +174,12 @@ async function syncPlaces(excursion: Excursion): Promise<void> {
     })
 
     if (upsertError) asError(upsertError)
+
+    const { error: hintsError } = await supabase.from('place_hints').upsert({
+      place_id: placeId,
+      content: place.hints ?? '',
+    })
+    if (hintsError) asError(hintsError)
 
     const { error: clearImagesError } = await supabase
       .from('place_images')
@@ -229,9 +278,11 @@ export async function removeExcursion(id: string): Promise<void> {
 }
 
 export async function listActiveRuns(): Promise<ExcursionRun[]> {
+  const ownerId = await requireUserId()
   const { data, error } = await supabase
     .from('excursion_runs')
     .select('*')
+    .eq('owner_id', ownerId)
     .eq('status', 'active')
     .gt('ends_at', new Date().toISOString())
     .order('started_at', { ascending: false })
@@ -292,6 +343,8 @@ export async function startExcursion(excursionId: string): Promise<ExcursionRun>
     .eq('owner_id', ownerId)
     .eq('status', 'active')
 
+  const first = getSortedPlaces(excursion.places)[0]
+  const startedAt = new Date(now).toISOString()
   const { data, error } = await supabase
     .from('excursion_runs')
     .insert({
@@ -299,33 +352,353 @@ export async function startExcursion(excursionId: string): Promise<ExcursionRun>
       owner_id: ownerId,
       excursion_title: excursion.title || 'Без названия',
       status: 'active',
-      started_at: new Date(now).toISOString(),
+      current_place_id: first?.id ?? null,
+      started_at: startedAt,
       ends_at: endsAt,
     })
     .select('*')
     .single()
 
   if (error) asError(error)
-  return mapExcursionRunRow(data as ExcursionRunRow)
+
+  const run = mapExcursionRunRow(data as ExcursionRunRow)
+  await insertRunEvent({
+    runId: run.id,
+    kind: 'started',
+    occurredAt: startedAt,
+  })
+
+  if (first) {
+    await insertRunEvent({
+      runId: run.id,
+      kind: 'place',
+      placeId: first.id,
+      placeIndex: 1,
+      placeTitle: first.place.title || 'Точка',
+      occurredAt: startedAt,
+    })
+  }
+
+  return run
 }
 
-export async function stopExcursionRun(runId: string): Promise<void> {
+async function insertRunEvent(input: {
+  runId: string
+  kind: 'started' | 'place' | 'stopped'
+  placeId?: string | null
+  placeIndex?: number | null
+  placeTitle?: string
+  occurredAt?: string
+}): Promise<void> {
+  const { error } = await supabase.from('excursion_run_events').insert({
+    run_id: input.runId,
+    kind: input.kind,
+    place_id: input.placeId ?? null,
+    place_index: input.placeIndex ?? null,
+    place_title: input.placeTitle ?? '',
+    occurred_at: input.occurredAt ?? new Date().toISOString(),
+  })
+  if (error) asError(error)
+}
+
+export async function listRunTimeline(
+  runId: string,
+): Promise<RunTimelineEvent[]> {
+  const { data, error } = await supabase
+    .from('excursion_run_events')
+    .select('*')
+    .eq('run_id', runId)
+    .order('occurred_at', { ascending: true })
+    .order('id', { ascending: true })
+
+  if (error) asError(error)
+  return ((data ?? []) as RunEventRow[]).map(mapRunEventRow)
+}
+
+/** Завершённые сессии экскурсии с таймлайном (отчёты для владельца). */
+export async function listExcursionReports(
+  excursionId: string,
+): Promise<ExcursionRunReport[]> {
+  const ownerId = await requireUserId()
+
+  const { data: runsData, error: runsError } = await supabase
+    .from('excursion_runs')
+    .select('*')
+    .eq('excursion_id', excursionId)
+    .eq('owner_id', ownerId)
+    .eq('status', 'stopped')
+    .order('started_at', { ascending: false })
+
+  if (runsError) asError(runsError)
+
+  const runs = ((runsData ?? []) as ExcursionRunRow[]).map(mapExcursionRunRow)
+  if (runs.length === 0) return []
+
+  const runIds = runs.map((run) => run.id)
+  const { data: eventsData, error: eventsError } = await supabase
+    .from('excursion_run_events')
+    .select('*')
+    .in('run_id', runIds)
+    .order('occurred_at', { ascending: true })
+    .order('id', { ascending: true })
+
+  if (eventsError) asError(eventsError)
+
+  const eventsByRun = new Map<string, RunTimelineEvent[]>()
+  for (const row of (eventsData ?? []) as RunEventRow[]) {
+    const event = mapRunEventRow(row)
+    const list = eventsByRun.get(event.runId) ?? []
+    list.push(event)
+    eventsByRun.set(event.runId, list)
+  }
+
+  const visitorCounts = await countVisitorsByRunIds(runIds)
+
+  return runs.map((run) => ({
+    run,
+    events: eventsByRun.get(run.id) ?? [],
+    visitorCount: visitorCounts.get(run.id) ?? 0,
+  }))
+}
+
+async function countVisitorsByRunIds(
+  runIds: string[],
+): Promise<Map<string, number>> {
+  const counts = new Map<string, number>()
+  if (runIds.length === 0) return counts
+
+  const { data, error } = await supabase
+    .from('excursion_run_visitors')
+    .select('run_id')
+    .in('run_id', runIds)
+
+  if (error) asError(error)
+  for (const row of data ?? []) {
+    const id = row.run_id as string
+    counts.set(id, (counts.get(id) ?? 0) + 1)
+  }
+  return counts
+}
+
+export async function getExcursionStats(
+  excursionId: string,
+): Promise<ExcursionStats> {
+  const ownerId = await requireUserId()
+  const [reports, reviews] = await Promise.all([
+    listExcursionReports(excursionId),
+    listExcursionReviews(excursionId),
+  ])
+
+  const { data: runRows, error: runsError } = await supabase
+    .from('excursion_runs')
+    .select('id')
+    .eq('excursion_id', excursionId)
+    .eq('owner_id', ownerId)
+
+  if (runsError) asError(runsError)
+
+  const runIds = (runRows ?? []).map((row) => row.id as string)
+  let totalVisitors = 0
+
+  if (runIds.length > 0) {
+    const { data: visitorRows, error: visitorError } = await supabase
+      .from('excursion_run_visitors')
+      .select('device_id')
+      .in('run_id', runIds)
+
+    if (visitorError) asError(visitorError)
+    totalVisitors = new Set(
+      (visitorRows ?? []).map((row) => row.device_id as string),
+    ).size
+  }
+
+  const averageRating =
+    reviews.length === 0
+      ? null
+      : Math.round(
+          (reviews.reduce((sum, item) => sum + item.rating, 0) / reviews.length) *
+            10,
+        ) / 10
+
+  return {
+    reports,
+    reviews,
+    totalVisitors,
+    averageRating,
+  }
+}
+
+export async function listExcursionReviews(
+  excursionId: string,
+): Promise<ExcursionReview[]> {
+  await requireUserId()
+  const { data, error } = await supabase
+    .from('excursion_reviews')
+    .select('*')
+    .eq('excursion_id', excursionId)
+    .order('created_at', { ascending: false })
+
+  if (error) asError(error)
+  return ((data ?? []) as ExcursionReviewRow[]).map(mapReviewRow)
+}
+
+/** Учёт уникального устройства на live-сессии (нужен для отзыва). */
+export async function touchRunVisitor(runId: string): Promise<void> {
+  const deviceId = getOrCreateDeviceId()
+  const now = new Date().toISOString()
+
+  const { error: insertError } = await supabase
+    .from('excursion_run_visitors')
+    .upsert(
+      { run_id: runId, device_id: deviceId, first_seen_at: now, last_seen_at: now },
+      { onConflict: 'run_id,device_id', ignoreDuplicates: true },
+    )
+
+  if (insertError) asError(insertError)
+
+  const { error: updateError } = await supabase
+    .from('excursion_run_visitors')
+    .update({ last_seen_at: now })
+    .eq('run_id', runId)
+    .eq('device_id', deviceId)
+
+  if (updateError) asError(updateError)
+}
+
+export async function submitRunReview(input: {
+  runId: string
+  excursionId: string
+  rating: number
+  comment: string
+}): Promise<void> {
+  const deviceId = getOrCreateDeviceId()
+  const rating = Math.round(input.rating * 2) / 2
+  if (rating < 0 || rating > 5) {
+    throw new Error('Оценка должна быть от 0 до 5')
+  }
+  const comment = input.comment.trim().slice(0, 500)
+
+  const { error } = await supabase.from('excursion_reviews').insert({
+    run_id: input.runId,
+    excursion_id: input.excursionId,
+    device_id: deviceId,
+    rating,
+    comment,
+  })
+
+  if (error) {
+    if (error.code === '23505') {
+      throw new Error('Вы уже оставили отзыв для этой сессии')
+    }
+    if (error.code === '42501' || /policy|row-level security/i.test(error.message)) {
+      throw new Error(
+        'Отзыв доступен только участникам экскурсии и в течение 10 минут после окончания',
+      )
+    }
+    asError(error)
+  }
+}
+
+/** Фиксирует переход гида на точку (меню или «Дальше») + маяк для visitor. */
+export async function recordGuidePlaceArrival(
+  runId: string,
+  place: { id: string; title: string; index: number },
+): Promise<void> {
+  const { error: updateError } = await supabase
+    .from('excursion_runs')
+    .update({ current_place_id: place.id })
+    .eq('id', runId)
+
+  if (updateError) asError(updateError)
+
+  await insertRunEvent({
+    runId,
+    kind: 'place',
+    placeId: place.id,
+    placeIndex: place.index,
+    placeTitle: place.title || 'Точка',
+  })
+}
+
+export async function stopExcursionRun(
+  runId: string,
+): Promise<RunTimelineEvent[]> {
+  const endedAt = new Date().toISOString()
+  await insertRunEvent({
+    runId,
+    kind: 'stopped',
+    occurredAt: endedAt,
+  })
+
   const { error } = await supabase
     .from('excursion_runs')
     .update({
       status: 'stopped',
-      ends_at: new Date().toISOString(),
+      ends_at: endedAt,
     })
     .eq('id', runId)
 
   if (error) asError(error)
+  return listRunTimeline(runId)
 }
 
 export async function getExcursionForRun(
   runId: string,
 ): Promise<{ run: ExcursionRun; excursion: Excursion } | null> {
+  const session = await getVisitorSession(runId)
+  if (!session?.live) return null
+  return { run: session.run, excursion: session.excursion }
+}
+
+/** Только заголовок — после конца контент точек недоступен. */
+async function getExcursionPublicMeta(
+  id: string,
+): Promise<Excursion | null> {
+  const { data, error } = await supabase
+    .from('excursions')
+    .select('id, title, duration_minutes, route_map_url, updated_at')
+    .eq('id', id)
+    .maybeSingle()
+
+  if (error) asError(error)
+  if (!data) return null
+
+  return {
+    id: data.id as string,
+    title: (data.title as string) ?? '',
+    durationMinutes: Number(data.duration_minutes) || 0,
+    routeMapUrl: (data.route_map_url as string) ?? '',
+    places: {},
+    placesCount: 0,
+    updatedAt: data.updated_at as string,
+  }
+}
+
+/** Visitor: live (с контентом) или 10 мин после конца (только отзыв). */
+export async function getVisitorSession(
+  runId: string,
+): Promise<{ run: ExcursionRun; excursion: Excursion; live: boolean } | null> {
   const run = await getRun(runId)
-  if (!run || !isRunLive(run)) return null
+  if (!run || !isRunReviewable(run)) return null
+
+  const live = isRunLive(run)
+  const excursion = live
+    ? await getExcursionPublic(run.excursionId)
+    : await getExcursionPublicMeta(run.excursionId)
+
+  if (!excursion) return null
+
+  return { run, excursion, live }
+}
+
+/** Экран гида: свой live-run + экскурсия с подсказками. */
+export async function getGuideRunPayload(
+  runId: string,
+): Promise<{ run: ExcursionRun; excursion: Excursion } | null> {
+  const ownerId = await requireUserId()
+  const run = await getRun(runId)
+  if (!run || run.ownerId !== ownerId) return null
+  if (!isRunLive(run)) return null
 
   const excursion = await getExcursion(run.excursionId)
   if (!excursion) return null

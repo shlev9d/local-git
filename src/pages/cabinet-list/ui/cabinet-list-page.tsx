@@ -23,7 +23,6 @@ import {
   type ExcursionRun,
 } from '@entities/excursion'
 import { signOut } from '@features/auth/model'
-import { RunQrPanel } from '@widgets/run-qr-panel'
 
 function formatDateTime(iso: string): string {
   try {
@@ -114,11 +113,10 @@ export function CabinetListPage() {
     setPendingId(excursion.id)
     setError(null)
     try {
-      await startExcursion(excursion.id)
-      await refresh()
+      const run = await startExcursion(excursion.id)
+      navigate(`/cabinet/runs/${run.id}`)
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Не удалось запустить')
-    } finally {
       setPendingId(null)
     }
   }
@@ -252,15 +250,25 @@ export function CabinetListPage() {
                     Редактировать
                   </Button>
                   {isRunning && run ? (
-                    <Button
-                      variant="contained"
-                      color="inherit"
-                      size="small"
-                      disabled={pendingId === run.id}
-                      onClick={() => void handleStop(run.id)}
-                    >
-                      Остановить
-                    </Button>
+                    <>
+                      <Button
+                        component={RouterLink}
+                        to={`/cabinet/runs/${run.id}`}
+                        variant="contained"
+                        size="small"
+                      >
+                        Экран гида
+                      </Button>
+                      <Button
+                        variant="contained"
+                        color="inherit"
+                        size="small"
+                        disabled={pendingId === run.id}
+                        onClick={() => void handleStop(run.id)}
+                      >
+                        Остановить
+                      </Button>
+                    </>
                   ) : (
                     <Button
                       variant="contained"
@@ -271,8 +279,13 @@ export function CabinetListPage() {
                       Запустить
                     </Button>
                   )}
-                  <Button variant="outlined" size="small" disabled>
-                    Отзывы
+                  <Button
+                    component={RouterLink}
+                    to={`/cabinet/excursions/${excursion.id}/stats`}
+                    variant="outlined"
+                    size="small"
+                  >
+                    Статистика
                   </Button>
                   <Button
                     size="small"
@@ -284,14 +297,6 @@ export function CabinetListPage() {
                   </Button>
                 </Stack>
               </Stack>
-
-              {isRunning && run ? (
-                <RunQrPanel
-                  url={visitorUrl(run.id)}
-                  startedAt={run.startedAt}
-                  endsAt={run.endsAt}
-                />
-              ) : null}
             </Box>
           )
         })}
@@ -305,11 +310,11 @@ export function CabinetListPage() {
 
       <Box sx={{ mt: 6 }}>
         <Typography variant="h5" component="h2" sx={{ mb: 1 }}>
-          Активные сессии на сервере
+          Ваши активные сессии
         </Typography>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-          Все текущие публичные запуски — любых гидов. Ссылка работает до
-          остановки или окончания времени.
+          Текущие запуски ваших экскурсий. Ссылка работает до остановки или
+          окончания времени.
         </Typography>
         {activeRuns.length === 0 ? (
           <Typography color="text.secondary">Нет активных сессий.</Typography>

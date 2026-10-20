@@ -1,4 +1,4 @@
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Navigate, Route, Routes, useParams } from 'react-router-dom'
 import { AuthProvider, RequireAuth } from '@features/auth'
 import {
   AuthCallbackPage,
@@ -9,7 +9,14 @@ import {
 } from '@pages/auth'
 import { CabinetListPage } from '@pages/cabinet-list'
 import { ExcursionEditorPage } from '@pages/excursion-editor'
+import { ExcursionStatsPage } from '@pages/excursion-stats'
+import { GuideRunPage } from '@pages/guide-run'
 import { VisitorPage } from '@pages/visitor'
+
+function RedirectReportsToStats() {
+  const { id } = useParams<{ id: string }>()
+  return <Navigate to={`/cabinet/excursions/${id}/stats`} replace />
+}
 
 export function AppRoutes() {
   return (
@@ -48,10 +55,30 @@ export function AppRoutes() {
             }
           />
           <Route
+            path="/cabinet/excursions/:id/stats"
+            element={
+              <RequireAuth>
+                <ExcursionStatsPage />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/cabinet/excursions/:id/reports"
+            element={<RedirectReportsToStats />}
+          />
+          <Route
             path="/cabinet/excursions/:id"
             element={
               <RequireAuth>
                 <ExcursionEditorPage />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/cabinet/runs/:runId"
+            element={
+              <RequireAuth>
+                <GuideRunPage />
               </RequireAuth>
             }
           />

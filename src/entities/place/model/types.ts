@@ -14,6 +14,8 @@ export type Place = {
   link: string
   images: PlaceImage[]
   description: string | null
+  /** Текст для гида на экране запуска; посетителю не показываем */
+  hints: string
   links: UsefulLink[]
   /** Порядок точки в маршруте (храним в БД как sort_order) */
   sortOrder: number

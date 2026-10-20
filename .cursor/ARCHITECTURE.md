@@ -15,12 +15,12 @@ app → pages → widgets → features → entities → shared
 src/
   main.tsx                 # import from '@app/index'
   app/                     # theme, routes
-  pages/                   # auth/*, cabinet-list, excursion-editor, visitor
-  widgets/                 # excursion-viewer, place-section, side-menu, run-qr-panel
-  features/                # auth, upload-image
+  pages/                   # auth/*, cabinet-list, excursion-editor, excursion-stats, guide-run, visitor
+  widgets/                 # excursion-viewer, place-section, side-menu, run-qr-panel, run-timeline-report
+  features/                # auth, upload-image, submit-review
   entities/                # excursion, place
   shared/api/supabase      # createClient (Auth / later DB)
-  shared/lib/              # compress-image, excursion-images (Storage)
+  shared/lib/              # compress-image, excursion-images, device-id
 ```
 
 ## Каркас slice (эталон)
@@ -55,15 +55,17 @@ Aliases (как в Nemesis): только `@layer/*`.
 
 | Ответственность | Slice |
 |---|---|
-| CRUD + runs + visitorUrl + createLocalDraft | `@entities/excursion` |
+| CRUD + runs + reviews/visitors/stats + visitorUrl | `@entities/excursion` |
 | Типы/хелперы точки | `@entities/place` |
 | Логин / сессия / RequireAuth | `@features/auth` |
 | Файл → PlaceImage | `@features/upload-image` |
-| Longread / QR UI | `@widgets/*` |
+| Форма отзыва visitor | `@features/submit-review` |
+| Viewer / QR / timeline UI | `@widgets/*` |
 | Экраны | `@pages/*` |
 | Тема, router | `@app` |
 | Клиент Supabase | `@shared/api/supabase` |
 | Compress | `@shared/lib/compress-image` |
 | Storage cleanup | `@shared/lib/excursion-images` |
+| device_id (localStorage) | `@shared/lib/device-id` |
 
 Не создавать feature-фасады над entity (pass-through). Не плодить пустые `api/` / `providers/` без реального клиента.

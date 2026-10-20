@@ -1,1 +1,1 @@
-export { RunQrPanel } from './ui'
+export { QrFullscreenDialog, RunQrPanel } from './ui'

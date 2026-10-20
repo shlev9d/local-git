@@ -1,16 +1,36 @@
-export type { Excursion, ExcursionRun, ExcursionRunStatus } from './model'
+export type {
+  Excursion,
+  ExcursionReview,
+  ExcursionRun,
+  ExcursionRunReport,
+  ExcursionRunStatus,
+  ExcursionStats,
+  RunTimelineEvent,
+} from './model'
 export {
+  formatTimelineLabel,
   getActiveRunForExcursion,
   getExcursion,
   getExcursionForRun,
+  getExcursionStats,
+  getGuideRunPayload,
   getRun,
+  getVisitorSession,
   isRunLive,
+  isRunReviewable,
+  REVIEW_WINDOW_MS,
   listActiveRuns,
+  listExcursionReports,
+  listExcursionReviews,
   listExcursions,
+  listRunTimeline,
+  recordGuidePlaceArrival,
   removeExcursion,
   saveExcursion,
   startExcursion,
   stopExcursionRun,
+  submitRunReview,
   subscribeRun,
+  touchRunVisitor,
 } from './model'
 export { createLocalDraft, visitorUrl } from './lib'
