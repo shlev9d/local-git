@@ -17,7 +17,7 @@
 
 Два контура в одном SPA:
 - `/` → `/auth/login`; также `/auth/register`, `/auth/forgot-password`, `/auth/reset-password`
-- `/cabinet` — кабинет гида (свои экскурсии + свои активные сессии)
+- `/cabinet` — кабинет гида (свои экскурсии + одна активная сессия)
 - `/cabinet/excursions/new` — черновик новой экскурсии (в БД только после «Сохранить»)
 - `/cabinet/excursions/:id` — редактор существующей
 - `/cabinet/excursions/:id/stats` — статистика (посетители, отзывы, таймлайны); `/reports` → redirect
@@ -28,7 +28,7 @@
 «Остановить» → `status = stopped` (с экрана гида или из списка). Visitor/гид подписаны на Realtime.  
 Актуальная точка группы: `excursion_runs.current_place_id` (гид); у visitor — подсветка + «К актуальной»; просмотр меню свободный.  
 Подсказки гида — таблица `place_hints` (только владелец по RLS); visitor/anon не читают.  
-Несколько гидов могут вести параллельные сессии; в кабинете каждый видит только свои.  
+У гида одновременно не больше одной active-сессии (`excursion_runs`); разные гиды независимы. В кабинете при live показывается только запущенная экскурсия.  
 Отзывы: 0–5 ×0.5, текст ≤500; только после посещения (live → `excursion_run_visitors`); unique(run, device); окно 10 мин после конца (без контента точек); «Не сейчас» в состоянии страницы.  
 Уникальные посетители: `gid.device_id` → `excursion_run_visitors` (только пока live).
 
@@ -63,15 +63,16 @@ SSH-ключ для GitHub: `~/.ssh/id_ed25519_github` (комментарий `
 ```
 src/
   main.tsx             # @app/index
-  app/                 # тема, маршруты
+  app/                 # ThemeProvider, маршруты
   pages/               # auth, cabinet-list, excursion-editor, excursion-stats, guide-run, visitor
   widgets/             # excursion-viewer, place-section, side-menu, run-qr-panel, run-timeline-report
   features/            # auth, upload-image, submit-review
   entities/            # excursion, place
   shared/api/supabase  # единый клиент
+  shared/config/theme  # MUI theme (palette / sizes / components)
   shared/lib/          # compress-image, device-id
 public/                # favicon
-supabase/migrations/   # 001…008 (+ current_place маяк)
+supabase/migrations/   # 001…010 (+ one active run per owner)
 ```
 
 Aliases: `@app/*` … `@shared/*`. Импорты: `@layer/slice` или `@layer/slice/segment`.  
@@ -115,8 +116,9 @@ type Place = {
 - Пустые `images` / `links` и `description: null` не показывать.
 - Клик по фото → fullscreen viewer (zoom колёсиком/кнопками, rotate 90°, pan при zoom > 1).
 - `place.link` с `http(s)` открывается как есть; иначе раньше был fallback на Google Search (сейчас у всех Яндекс URL).
-- Шрифты: Literata (заголовки) + Manrope (текст); не Inter/Roboto.
+- Шрифт: один — Inter (текст и заголовки).
 - Тема: холодный сине-серый + тёплый вторичный акцент; без «AI-фиолетового».
+- Размеры control (Button / Input / IconButton / Chip / Toggle / Fab): `small` 32px, `medium` 40px, `large` 48px; по умолчанию `small`.
 
 ## Что сознательно убрано
 
@@ -173,6 +175,35 @@ type Place = {
 | `entities/*/README.md`, `features/auth/README.md` | примеры slice-доки |
 
 ## История изменений
+
+### 2026-10-21 — Одна активная сессия на гида
+
+- Правило: не больше одного `excursion_runs` со `status = active` на `owner_id`.
+- `startExcursion` стопает все свои active перед новым запуском; unique violation → «Уже есть активная сессия».
+- Кабинет: при live в списке только эта экскурсия; блок «Активная сессия» — одна запись.
+- Миграция: `010_one_active_run_per_owner.sql` (зачистка дублей + partial unique index).
+
+### 2026-10-21 — Один шрифт Inter
+
+- Вместо Literata + Manrope — `Inter` на весь UI (Google Fonts).
+
+### 2026-10-21 — Тема в shared + шкала высот
+
+- MUI theme → `@shared/config/theme` (palette, typography, shape, sizes, components/*).
+- Высоты control: `small` 32 / `medium` 40 / `large` 48; multiline без жёсткой высоты.
+- `app` только подключает `ThemeProvider`.
+
+### 2026-10-21 — Auth UI и размеры MUI по умолчанию
+
+- В теме: все MUI-компоненты с `size` / `MuiSvgIcon.fontSize` → `small` по умолчанию.
+- Инпуты: фиксированная высота (`controlHeight`) + вертикальное центрирование текста (flex, без `height: 100%` на input).
+- Auth-формы: placeholder вместо label, компактный spacing; shell компактнее (`h6`, `p: 2`).
+
+### 2026-10-21 — Фикс отзывов и учёта посетителей
+
+- `review_insert_allowed` → SECURITY DEFINER (anon не SELECT visitors → exists всегда false).
+- `touchRunVisitor`: insert вместо upsert (без SELECT у anon upsert ломался).
+- Миграция: `009_fix_review_visitor_rls.sql`.
 
 ### 2026-10-21 — Маяк актуальной точки (гид ↔ visitor)
 

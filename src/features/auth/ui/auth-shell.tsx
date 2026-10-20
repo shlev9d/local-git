@@ -1,8 +1,4 @@
-import Box from '@mui/material/Box'
-import Container from '@mui/material/Container'
-import Paper from '@mui/material/Paper'
-import Stack from '@mui/material/Stack'
-import Typography from '@mui/material/Typography'
+import { Container, Paper, Stack, Typography, Box } from '@mui/material'
 import type { ReactNode } from 'react'
 
 type Props = {
@@ -13,26 +9,23 @@ type Props = {
 
 export function AuthShell({ title, subtitle, children }: Props) {
   return (
-    <Container maxWidth="sm" sx={{ py: { xs: 6, md: 10 } }}>
+    <Container maxWidth={false} sx={{ py: 6, maxWidth: '400px' }}>
       <Paper
         elevation={0}
         sx={{
-          p: { xs: 3, md: 4 },
+          p: 2,
           border: 1,
           borderColor: 'divider',
           bgcolor: 'background.paper',
         }}
       >
-        <Stack spacing={3}>
+        <Stack spacing={1}>
           <Box>
-            <Typography variant="overline" color="secondary.main">
-              Карманный гид
-            </Typography>
-            <Typography variant="h4" component="h1" sx={{ mt: 0.5 }}>
+            <Typography variant='h6' component='h1'>
               {title}
             </Typography>
             {subtitle ? (
-              <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+              <Typography variant='body2' color='text.secondary'>
                 {subtitle}
               </Typography>
             ) : null}

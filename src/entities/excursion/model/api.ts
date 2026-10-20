@@ -333,13 +333,13 @@ export async function startExcursion(excursionId: string): Promise<ExcursionRun>
     now + excursion.durationMinutes * 60_000,
   ).toISOString()
 
+  // Одна active-сессия на гида: стопаем все свои active перед insert
   await supabase
     .from('excursion_runs')
     .update({
       status: 'stopped',
       ends_at: new Date().toISOString(),
     })
-    .eq('excursion_id', excursionId)
     .eq('owner_id', ownerId)
     .eq('status', 'active')
 
@@ -359,7 +359,13 @@ export async function startExcursion(excursionId: string): Promise<ExcursionRun>
     .select('*')
     .single()
 
-  if (error) asError(error)
+  if (error) {
+    // unique (owner_id) where status = active — гонка двух вкладок
+    if (error.code === '23505') {
+      throw new Error('Уже есть активная сессия')
+    }
+    asError(error)
+  }
 
   const run = mapExcursionRunRow(data as ExcursionRunRow)
   await insertRunEvent({
@@ -542,19 +548,26 @@ export async function listExcursionReviews(
   return ((data ?? []) as ExcursionReviewRow[]).map(mapReviewRow)
 }
 
-/** Учёт уникального устройства на live-сессии (нужен для отзыва). */
+/**
+ * Учёт уникального устройства на live-сессии (нужен для отзыва).
+ * Plain insert: у anon нет SELECT на visitors — upsert часто падает.
+ */
 export async function touchRunVisitor(runId: string): Promise<void> {
   const deviceId = getOrCreateDeviceId()
   const now = new Date().toISOString()
 
   const { error: insertError } = await supabase
     .from('excursion_run_visitors')
-    .upsert(
-      { run_id: runId, device_id: deviceId, first_seen_at: now, last_seen_at: now },
-      { onConflict: 'run_id,device_id', ignoreDuplicates: true },
-    )
+    .insert({
+      run_id: runId,
+      device_id: deviceId,
+      first_seen_at: now,
+      last_seen_at: now,
+    })
 
-  if (insertError) asError(insertError)
+  if (!insertError) return
+
+  if (insertError.code !== '23505') asError(insertError)
 
   const { error: updateError } = await supabase
     .from('excursion_run_visitors')
@@ -571,6 +584,13 @@ export async function submitRunReview(input: {
   rating: number
   comment: string
 }): Promise<void> {
+  // Пока live — дописать визит (если ещё не успели на загрузке страницы)
+  try {
+    await touchRunVisitor(input.runId)
+  } catch {
+    // после стопа insert посетителя запрещён — нужна запись с live
+  }
+
   const deviceId = getOrCreateDeviceId()
   const rating = Math.round(input.rating * 2) / 2
   if (rating < 0 || rating > 5) {

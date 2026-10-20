@@ -96,11 +96,10 @@ export function RunQrPanel({ url, startedAt, endsAt }: Props) {
             {url}
           </Link>
           <IconButton
-            size="small"
             aria-label="Скопировать ссылку"
             onClick={() => void handleCopy()}
           >
-            <ContentCopyIcon fontSize="small" />
+            <ContentCopyIcon />
           </IconButton>
           {copied ? (
             <Typography variant="caption" color="secondary.main">

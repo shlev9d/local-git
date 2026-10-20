@@ -462,7 +462,6 @@ function ExcursionEditor({
               <Stack direction="row" spacing={0.5}>
                 <IconButton
                   aria-label="Выше"
-                  size="small"
                   disabled={index === 0}
                   onClick={() => movePlace(placeId, -1)}
                 >
@@ -470,7 +469,6 @@ function ExcursionEditor({
                 </IconButton>
                 <IconButton
                   aria-label="Ниже"
-                  size="small"
                   disabled={index === places.length - 1}
                   onClick={() => movePlace(placeId, 1)}
                 >
@@ -478,7 +476,6 @@ function ExcursionEditor({
                 </IconButton>
                 <IconButton
                   aria-label="Удалить точку"
-                  size="small"
                   color="inherit"
                   disabled={places.length <= 1}
                   onClick={() => removePlace(placeId)}
@@ -543,7 +540,6 @@ function ExcursionEditor({
                     </Typography>
                   </Box>
                   <Button
-                    size="small"
                     startIcon={
                       uploadingPlaceId === placeId ? (
                         <CircularProgress size={16} color="inherit" />
@@ -612,7 +608,6 @@ function ExcursionEditor({
                             })
                           }
                           fullWidth
-                          size="small"
                         />
                         <Typography
                           variant="caption"
@@ -652,7 +647,7 @@ function ExcursionEditor({
                   }}
                 >
                   <Typography variant="subtitle2">Полезные ссылки</Typography>
-                  <Button size="small" onClick={() => addLink(placeId)}>
+                  <Button onClick={() => addLink(placeId)}>
                     Добавить ссылку
                   </Button>
                 </Stack>
@@ -673,7 +668,6 @@ function ExcursionEditor({
                           })
                         }
                         fullWidth
-                        size="small"
                       />
                       <TextField
                         label="URL"
@@ -684,7 +678,6 @@ function ExcursionEditor({
                           })
                         }
                         fullWidth
-                        size="small"
                       />
                       <IconButton
                         aria-label="Удалить ссылку"
@@ -721,7 +714,6 @@ function ExcursionEditor({
       >
         <Button
           variant="contained"
-          size="large"
           disabled={saving || uploadingPlaceId !== null}
           startIcon={
             saving ? <CircularProgress size={18} color="inherit" /> : undefined
@@ -730,7 +722,7 @@ function ExcursionEditor({
         >
           {saving ? 'Сохранение…' : 'Сохранить'}
         </Button>
-        <Button size="large" onClick={onCancel} disabled={saving}>
+        <Button onClick={onCancel} disabled={saving}>
           Отмена
         </Button>
       </Box>

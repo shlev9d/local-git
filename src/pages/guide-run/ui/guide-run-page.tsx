@@ -368,7 +368,6 @@ export function GuideRunPage() {
               {viewingAwayFromFocus ? (
                 <Button
                   variant="outlined"
-                  size="large"
                   onClick={() => focusId && browsePlace(focusId)}
                   sx={{ alignSelf: 'flex-start' }}
                 >
@@ -377,7 +376,6 @@ export function GuideRunPage() {
               ) : null}
               <Button
                 variant="contained"
-                size="large"
                 disabled={stopping || logging || places.length === 0}
                 onClick={() => void advanceGroupPlace()}
                 sx={{ alignSelf: 'flex-start', minWidth: 160 }}

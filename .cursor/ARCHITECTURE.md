@@ -14,12 +14,13 @@ app → pages → widgets → features → entities → shared
 ```
 src/
   main.tsx                 # import from '@app/index'
-  app/                     # theme, routes
+  app/                     # ThemeProvider, routes
   pages/                   # auth/*, cabinet-list, excursion-editor, excursion-stats, guide-run, visitor
   widgets/                 # excursion-viewer, place-section, side-menu, run-qr-panel, run-timeline-report
   features/                # auth, upload-image, submit-review
   entities/                # excursion, place
   shared/api/supabase      # createClient (Auth / later DB)
+  shared/config/theme      # MUI theme (palette, sizes, components)
   shared/lib/              # compress-image, excursion-images, device-id
 ```
 
@@ -62,7 +63,8 @@ Aliases (как в Nemesis): только `@layer/*`.
 | Форма отзыва visitor | `@features/submit-review` |
 | Viewer / QR / timeline UI | `@widgets/*` |
 | Экраны | `@pages/*` |
-| Тема, router | `@app` |
+| Router / ThemeProvider | `@app` |
+| MUI theme | `@shared/config/theme` |
 | Клиент Supabase | `@shared/api/supabase` |
 | Compress | `@shared/lib/compress-image` |
 | Storage cleanup | `@shared/lib/excursion-images` |

@@ -7,11 +7,7 @@ import Stack from '@mui/material/Stack'
 import TextField from '@mui/material/TextField'
 import { useState, type FormEvent } from 'react'
 import { Link as RouterLink, Navigate, useNavigate } from 'react-router-dom'
-import {
-  AuthShell,
-  signUpWithEmail,
-  useAuthSession,
-} from '@features/auth'
+import { AuthShell, signUpWithEmail, useAuthSession } from '@features/auth'
 
 export function RegisterPage() {
   const navigate = useNavigate()
@@ -31,7 +27,7 @@ export function RegisterPage() {
   }
 
   if (session) {
-    return <Navigate to="/cabinet" replace />
+    return <Navigate to='/cabinet' replace />
   }
 
   async function handleSubmit(event: FormEvent) {
@@ -71,50 +67,45 @@ export function RegisterPage() {
 
   return (
     <AuthShell
-      title="Регистрация"
-      subtitle="Создайте аккаунт email и паролем — сразу попадёте в кабинет."
+      title='Регистрация'
+      subtitle='Создайте аккаунт email и паролем '
     >
-      <Stack spacing={3} component="form" onSubmit={(e) => void handleSubmit(e)}>
-        {error ? <Alert severity="error">{error}</Alert> : null}
+      <Stack spacing={1} component='form' onSubmit={e => void handleSubmit(e)}>
+        {error ? <Alert severity='error'>{error}</Alert> : null}
 
         <TextField
-          label="Email"
-          type="email"
+          type='email'
           value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          autoComplete="email"
+          onChange={e => setEmail(e.target.value)}
+          autoComplete='email'
+          placeholder='Email'
           fullWidth
           required
         />
         <TextField
-          label="Пароль"
-          type="password"
+          placeholder='Пароль'
+          type='password'
           value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          autoComplete="new-password"
+          onChange={e => setPassword(e.target.value)}
+          autoComplete='new-password'
           fullWidth
           required
         />
         <TextField
-          label="Пароль ещё раз"
-          type="password"
+          placeholder='Пароль ещё раз'
+          type='password'
           value={passwordConfirm}
-          onChange={(e) => setPasswordConfirm(e.target.value)}
-          autoComplete="new-password"
+          onChange={e => setPasswordConfirm(e.target.value)}
+          autoComplete='new-password'
           fullWidth
           required
         />
-        <Button
-          type="submit"
-          variant="contained"
-          size="large"
-          disabled={pending}
-        >
+        <Button type='submit' variant='contained' disabled={pending}>
           {pending ? 'Создаём…' : 'Зарегистрироваться'}
         </Button>
 
-        <Link component={RouterLink} to="/auth/login" variant="body2">
-          Уже есть аккаунт? Войти
+        <Link component={RouterLink} to='/auth/login' variant='body2' sx={{ pt: 2 }}>
+          Уже есть аккаунт?
         </Link>
       </Stack>
     </AuthShell>

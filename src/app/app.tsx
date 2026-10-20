@@ -1,7 +1,7 @@
 import CssBaseline from '@mui/material/CssBaseline'
 import { ThemeProvider } from '@mui/material/styles'
+import { theme } from '@shared/config/theme'
 import { AppRoutes } from './routes'
-import { theme } from './styles/theme'
 
 export function App() {
   return (

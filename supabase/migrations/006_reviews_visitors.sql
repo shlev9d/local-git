@@ -81,7 +81,8 @@ as $$
   );
 $$;
 
--- Отзыв: run reviewable + excursion_id от этого run + device уже в visitors
+-- Отзыв: run reviewable + excursion_id от этого run + device уже в visitors.
+-- SECURITY DEFINER: anon не имеет SELECT на visitors, иначе exists() всегда false.
 create or replace function public.review_insert_allowed(
   p_run_id uuid,
   p_excursion_id uuid,
@@ -90,7 +91,8 @@ create or replace function public.review_insert_allowed(
 returns boolean
 language sql
 stable
-security invoker
+security definer
+set search_path = public
 as $$
   select
     public.run_is_reviewable(p_run_id)
@@ -107,6 +109,10 @@ as $$
         and v.device_id = p_device_id
     );
 $$;
+
+revoke all on function public.review_insert_allowed(uuid, uuid, text) from public;
+grant execute on function public.review_insert_allowed(uuid, uuid, text)
+  to anon, authenticated;
 
 -- ---------------------------------------------------------------------------
 -- GRANT

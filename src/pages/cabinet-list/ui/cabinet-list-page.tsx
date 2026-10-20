@@ -1,18 +1,22 @@
 import AddIcon from '@mui/icons-material/Add'
+import BarChartOutlinedIcon from '@mui/icons-material/BarChartOutlined'
+import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
+import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
 import LogoutIcon from '@mui/icons-material/Logout'
+import PlayArrowIcon from '@mui/icons-material/PlayArrow'
+import PresentToAllOutlinedIcon from '@mui/icons-material/PresentToAllOutlined'
+import StopIcon from '@mui/icons-material/Stop'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import CircularProgress from '@mui/material/CircularProgress'
 import Container from '@mui/material/Container'
-import Divider from '@mui/material/Divider'
 import IconButton from '@mui/material/IconButton'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import { useEffect, useState } from 'react'
 import { Link as RouterLink, useNavigate } from 'react-router-dom'
 import {
-  isRunLive,
   listActiveRuns,
   listExcursions,
   removeExcursion,
@@ -23,6 +27,7 @@ import {
   type ExcursionRun,
 } from '@entities/excursion'
 import { signOut } from '@features/auth/model'
+import { Chip } from '@mui/material'
 
 function formatDateTime(iso: string): string {
   try {
@@ -42,10 +47,7 @@ async function loadCabinetData(): Promise<{
   excursions: Excursion[]
   activeRuns: ExcursionRun[]
 }> {
-  const [excursions, activeRuns] = await Promise.all([
-    listExcursions(),
-    listActiveRuns(),
-  ])
+  const [excursions, activeRuns] = await Promise.all([listExcursions(), listActiveRuns()])
   return { excursions, activeRuns }
 }
 
@@ -134,12 +136,9 @@ export function CabinetListPage() {
     }
   }
 
-  const myActiveByExcursion = new Map<string, ExcursionRun>()
-  for (const run of activeRuns) {
-    if (!myActiveByExcursion.has(run.excursionId)) {
-      myActiveByExcursion.set(run.excursionId, run)
-    }
-  }
+  // После правила «одна active на гида» — 0 или 1 live
+  const liveRun = activeRuns[0] ?? null
+  const visibleExcursions = liveRun ? excursions.filter(excursion => excursion.id === liveRun.excursionId) : excursions
 
   if (loading) {
     return (
@@ -150,151 +149,131 @@ export function CabinetListPage() {
   }
 
   return (
-    <Container maxWidth="md" sx={{ py: { xs: 3, md: 5 } }}>
+    <Container maxWidth='md' sx={{ py: { xs: 3, md: 5 } }}>
       <Stack
-        direction="row"
-        spacing={2}
+        direction='row'
+        spacing={1}
         sx={{
-          mb: 4,
           alignItems: 'flex-start',
           justifyContent: 'space-between',
         }}
       >
-        <Box>
-          <Typography variant="overline" color="secondary.main">
-            Кабинет
-          </Typography>
-          <Typography variant="h3" component="h1" sx={{ mt: 0.5 }}>
-            Экскурсии
-          </Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-            Создавайте маршруты и запускайте публичные сессии с QR для
-            посетителей.
-          </Typography>
-        </Box>
-        <IconButton
-          aria-label="Выйти"
-          onClick={() => void handleLogout()}
-          sx={{ mt: 0.5 }}
-        >
-          <LogoutIcon />
-        </IconButton>
+        <Typography variant='overline' color='secondary.main'>
+          Кабинет
+        </Typography>
+        <Stack direction='row' spacing={1}>
+          <Button variant='contained' startIcon={<AddIcon />} onClick={handleCreate}>
+            Создать экскурсию
+          </Button>
+          <IconButton aria-label='Выйти' onClick={() => void handleLogout()} sx={{ mt: 0.5 }}>
+            <LogoutIcon />
+          </IconButton>
+        </Stack>
       </Stack>
 
       {error ? (
-        <Alert severity="error" sx={{ mb: 2 }}>
+        <Alert severity='error' sx={{ mb: 2 }}>
           {error}
         </Alert>
       ) : null}
 
-      <Stack
-        direction={{ xs: 'column', sm: 'row' }}
-        spacing={1.5}
-        sx={{ mb: 3 }}
-      >
-        <Button
-          variant="contained"
-          startIcon={<AddIcon />}
-          onClick={handleCreate}
-        >
-          Создать экскурсию
-        </Button>
-      </Stack>
-
-      <Stack divider={<Divider />} spacing={0}>
-        {excursions.map((excursion) => {
-          const run = myActiveByExcursion.get(excursion.id)
-          const isRunning = Boolean(run && isRunLive(run))
+      <Stack spacing={1} sx={{ mt: 2 }}>
+        {visibleExcursions.map(excursion => {
+          const isRunning = Boolean(liveRun && liveRun.excursionId === excursion.id)
 
           return (
-            <Box key={excursion.id} sx={{ py: 2.5 }}>
+            <Box
+              key={excursion.id}
+              sx={{
+                p: { xs: 1, md: 2 },
+                borderRadius: 1,
+                border: '1px solid',
+                borderColor: isRunning ? 'primary.main' : 'divider',
+              }}
+            >
               <Stack
                 direction={{ xs: 'column', sm: 'row' }}
                 spacing={2}
                 sx={{
-                  alignItems: { sm: 'center' },
+                  alignItems: 'center',
                   justifyContent: 'space-between',
                 }}
               >
                 <Box sx={{ minWidth: 0 }}>
-                  <Typography variant="h6" component="h2">
-                    {excursion.title || 'Без названия'}
+                  <Stack
+                    direction='row'
+                    spacing={1}
+                    useFlexGap
+                    sx={{ alignItems: 'center', justifyContent: { xs: 'space-between', sm: 'flex-start' } }}
+                  >
+                    <Typography variant='h6' component='h2'>
+                      {excursion.title || 'Без названия'}
+                    </Typography>
                     {isRunning ? (
-                      <Typography
-                        component="span"
-                        variant="caption"
-                        color="secondary.main"
-                        sx={{ ml: 1.5, fontWeight: 600 }}
-                      >
-                        идёт
-                      </Typography>
+                      <Chip icon={<PlayArrowIcon />} label='активна' color='primary' size='small' sx={{ px: 1.5 }} />
                     ) : null}
-                  </Typography>
-                  <Typography variant="body2" color="text.secondary">
-                    {excursion.durationMinutes} мин · {excursion.placesCount}{' '}
-                    точек · обновлено {formatDateTime(excursion.updatedAt)}
+                  </Stack>
+                  <Typography variant='body2' color='text.secondary'>
+                    {excursion.durationMinutes} мин · {excursion.placesCount} точек · обновлено{' '}
+                    {formatDateTime(excursion.updatedAt)}
                   </Typography>
                 </Box>
-                <Stack
-                  direction="row"
-                  spacing={1}
-                  useFlexGap
-                  sx={{ flexWrap: 'wrap' }}
-                >
-                  <Button
-                    component={RouterLink}
-                    to={`/cabinet/excursions/${excursion.id}`}
-                    variant="outlined"
-                    size="small"
-                  >
-                    Редактировать
-                  </Button>
-                  {isRunning && run ? (
+                <Stack direction='row' spacing={1} useFlexGap sx={{ flexWrap: 'wrap', alignItems: 'center' }}>
+                  {isRunning && liveRun ? (
                     <>
                       <Button
+                        variant='contained'
                         component={RouterLink}
-                        to={`/cabinet/runs/${run.id}`}
-                        variant="contained"
-                        size="small"
+                        to={`/cabinet/runs/${liveRun.id}`}
+                        aria-label='Экран гида'
                       >
-                        Экран гида
+                        <PresentToAllOutlinedIcon />
                       </Button>
                       <Button
-                        variant="contained"
-                        color="inherit"
-                        size="small"
-                        disabled={pendingId === run.id}
-                        onClick={() => void handleStop(run.id)}
+                        disabled={pendingId === liveRun.id}
+                        aria-label='Остановить'
+                        variant='outlined'
+                        onClick={() => void handleStop(liveRun.id)}
                       >
-                        Остановить
+                        <StopIcon />
                       </Button>
                     </>
                   ) : (
-                    <Button
-                      variant="contained"
-                      size="small"
-                      disabled={pendingId === excursion.id}
-                      onClick={() => void handleStart(excursion)}
-                    >
-                      Запустить
-                    </Button>
+                    <>
+                      <Button
+                        variant='contained'
+                        component={RouterLink}
+                        to={`/cabinet/excursions/${excursion.id}`}
+                        aria-label='Редактировать'
+                      >
+                        <EditOutlinedIcon />
+                      </Button>
+                      <Button
+                        variant='contained'
+                        disabled={pendingId === excursion.id}
+                        aria-label='Запустить'
+                        onClick={() => void handleStart(excursion)}
+                      >
+                        <PlayArrowIcon />
+                      </Button>
+                      <Button
+                        component={RouterLink}
+                        to={`/cabinet/excursions/${excursion.id}/stats`}
+                        aria-label='Статистика'
+                        variant='outlined'
+                      >
+                        <BarChartOutlinedIcon />
+                      </Button>
+                      <Button
+                        variant='outlined'
+                        disabled={pendingId === excursion.id}
+                        aria-label='Удалить'
+                        onClick={() => void handleDelete(excursion)}
+                      >
+                        <DeleteOutlinedIcon />
+                      </Button>
+                    </>
                   )}
-                  <Button
-                    component={RouterLink}
-                    to={`/cabinet/excursions/${excursion.id}/stats`}
-                    variant="outlined"
-                    size="small"
-                  >
-                    Статистика
-                  </Button>
-                  <Button
-                    size="small"
-                    color="inherit"
-                    disabled={pendingId === excursion.id}
-                    onClick={() => void handleDelete(excursion)}
-                  >
-                    Удалить
-                  </Button>
                 </Stack>
               </Stack>
             </Box>
@@ -302,43 +281,26 @@ export function CabinetListPage() {
         })}
       </Stack>
 
-      {excursions.length === 0 ? (
-        <Typography color="text.secondary" sx={{ mt: 2 }}>
+      {!liveRun && excursions.length === 0 ? (
+        <Typography color='text.secondary' sx={{ mt: 2 }}>
           Пока нет экскурсий. Создайте первую.
         </Typography>
       ) : null}
 
-      <Box sx={{ mt: 6 }}>
-        <Typography variant="h5" component="h2" sx={{ mb: 1 }}>
-          Ваши активные сессии
-        </Typography>
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-          Текущие запуски ваших экскурсий. Ссылка работает до остановки или
-          окончания времени.
-        </Typography>
-        {activeRuns.length === 0 ? (
-          <Typography color="text.secondary">Нет активных сессий.</Typography>
-        ) : (
-          <Stack divider={<Divider />} spacing={0}>
-            {activeRuns.map((run) => (
-              <Box key={run.id} sx={{ py: 2 }}>
-                <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
-                  {run.excursionTitle}
-                </Typography>
-                <Typography variant="body2" color="text.secondary">
-                  {formatDateTime(run.startedAt)} → {formatDateTime(run.endsAt)}
-                </Typography>
-                <Typography
-                  variant="body2"
-                  sx={{ mt: 0.5, wordBreak: 'break-all' }}
-                >
-                  {visitorUrl(run.id)}
-                </Typography>
-              </Box>
-            ))}
-          </Stack>
-        )}
-      </Box>
+      {liveRun && (
+        <Box sx={{ mt: 6 }}>
+          <Typography variant='h5'>Активная сессия</Typography>
+
+          <Box sx={{ py: 2 }}>
+            <Typography variant='subtitle1' sx={{ fontWeight: 600 }}>
+              {liveRun.excursionTitle}
+            </Typography>
+            <Typography variant='body2' color='text.secondary'>
+              {formatDateTime(liveRun.startedAt)} → {formatDateTime(liveRun.endsAt)}
+            </Typography>
+          </Box>
+        </Box>
+      )}
     </Container>
   )
 }

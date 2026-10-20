@@ -84,7 +84,6 @@ export function ReviewForm({
           value={rating}
           precision={0.5}
           max={5}
-          size={dense ? 'medium' : 'large'}
           onChange={(_, value) => setRating(value)}
         />
         {rating != null ? (

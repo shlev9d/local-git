@@ -29,35 +29,30 @@ export function ForgotPasswordPage() {
 
   return (
     <AuthShell
-      title="Сброс пароля"
-      subtitle="Укажите email — пришлём ссылку для нового пароля."
+      title='Сброс пароля'
+      subtitle='Укажите email'
     >
-      <Stack spacing={3} component="form" onSubmit={(e) => void handleSubmit(e)}>
-        {error ? <Alert severity="error">{error}</Alert> : null}
-        {info ? <Alert severity="success">{info}</Alert> : null}
+      <Stack spacing={1} component='form' onSubmit={e => void handleSubmit(e)}>
+        {error ? <Alert severity='error'>{error}</Alert> : null}
+        {info ? <Alert severity='success'>{info}</Alert> : null}
 
         <TextField
-          label="Email"
-          type="email"
+          type='email'
           value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          autoComplete="email"
+          onChange={e => setEmail(e.target.value)}
+          autoComplete='email'
+          placeholder='Email'
           fullWidth
           required
           disabled={Boolean(info)}
         />
         {!info ? (
-          <Button
-            type="submit"
-            variant="contained"
-            size="large"
-            disabled={pending}
-          >
+          <Button type='submit' variant='contained' disabled={pending}>
             {pending ? 'Отправляем…' : 'Отправить ссылку'}
           </Button>
         ) : null}
 
-        <Link component={RouterLink} to="/auth/login" variant="body2">
+        <Link component={RouterLink} to='/auth/login' variant='body2' sx={{ pt: 2 }}>
           Назад ко входу
         </Link>
       </Stack>

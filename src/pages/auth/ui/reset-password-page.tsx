@@ -7,11 +7,7 @@ import Stack from '@mui/material/Stack'
 import TextField from '@mui/material/TextField'
 import { useState, type FormEvent } from 'react'
 import { Link as RouterLink, useNavigate } from 'react-router-dom'
-import {
-  AuthShell,
-  updatePassword,
-  useAuthSession,
-} from '@features/auth'
+import { AuthShell, updatePassword, useAuthSession } from '@features/auth'
 
 export function ResetPasswordPage() {
   const navigate = useNavigate()
@@ -55,21 +51,21 @@ export function ResetPasswordPage() {
   if (!session) {
     return (
       <AuthShell
-        title="Ссылка недействительна"
-        subtitle="Откройте письмо ещё раз или запросите новую ссылку."
+        title='Ссылка недействительна'
+        subtitle='Откройте письмо ещё раз или запросите новую ссылку.'
       >
-        <Stack spacing={2}>
-          <Alert severity="warning">
+        <Stack spacing={1}>
+          <Alert severity='warning'>
             Нет активной сессии сброса. Запросите письмо снова.
           </Alert>
           <Link
             component={RouterLink}
-            to="/auth/forgot-password"
-            variant="body2"
+            to='/auth/forgot-password'
+            variant='body2'
           >
             Забыли пароль?
           </Link>
-          <Link component={RouterLink} to="/auth/login" variant="body2">
+          <Link component={RouterLink} to='/auth/login' variant='body2'>
             Войти
           </Link>
         </Stack>
@@ -79,36 +75,31 @@ export function ResetPasswordPage() {
 
   return (
     <AuthShell
-      title="Новый пароль"
-      subtitle="Придумайте пароль для входа в кабинет."
+      title='Новый пароль'
+      subtitle='Придумайте пароль для входа в кабинет.'
     >
-      <Stack spacing={3} component="form" onSubmit={(e) => void handleSubmit(e)}>
-        {error ? <Alert severity="error">{error}</Alert> : null}
+      <Stack spacing={1} component='form' onSubmit={e => void handleSubmit(e)}>
+        {error ? <Alert severity='error'>{error}</Alert> : null}
 
         <TextField
-          label="Новый пароль"
-          type="password"
+          placeholder='Новый пароль'
+          type='password'
           value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          autoComplete="new-password"
+          onChange={e => setPassword(e.target.value)}
+          autoComplete='new-password'
           fullWidth
           required
         />
         <TextField
-          label="Пароль ещё раз"
-          type="password"
+          placeholder='Пароль ещё раз'
+          type='password'
           value={passwordConfirm}
-          onChange={(e) => setPasswordConfirm(e.target.value)}
-          autoComplete="new-password"
+          onChange={e => setPasswordConfirm(e.target.value)}
+          autoComplete='new-password'
           fullWidth
           required
         />
-        <Button
-          type="submit"
-          variant="contained"
-          size="large"
-          disabled={pending}
-        >
+        <Button type='submit' variant='contained' disabled={pending}>
           {pending ? 'Сохраняем…' : 'Сохранить пароль'}
         </Button>
       </Stack>

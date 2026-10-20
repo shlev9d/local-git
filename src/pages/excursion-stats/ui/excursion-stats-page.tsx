@@ -309,7 +309,6 @@ function SummaryStrip({ stats }: { stats: ExcursionStats }) {
               value={stats.averageRating}
               precision={0.5}
               readOnly
-              size="small"
               sx={{ mt: 0.5 }}
             />
           ) : null
@@ -367,8 +366,8 @@ function ReviewCard({ review }: { review: ExcursionReview }) {
       }}
     >
       <Stack direction="row" spacing={1} sx={{ mb: 0.5, alignItems: 'center' }}>
-        <StarRoundedIcon color="secondary" fontSize="small" />
-        <Rating value={review.rating} precision={0.5} readOnly size="small" />
+        <StarRoundedIcon color="secondary" />
+        <Rating value={review.rating} precision={0.5} readOnly />
         <Typography variant="body2" sx={{ fontWeight: 600 }}>
           {review.rating.toFixed(1)}
         </Typography>

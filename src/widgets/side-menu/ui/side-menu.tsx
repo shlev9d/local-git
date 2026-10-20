@@ -98,7 +98,6 @@ function MenuContent({
               />
               {showFocusMark ? (
                 <PlaceOutlinedIcon
-                  fontSize="small"
                   sx={{ ml: 0.5, color: 'secondary.main' }}
                 />
               ) : null}

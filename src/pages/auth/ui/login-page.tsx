@@ -7,11 +7,7 @@ import Stack from '@mui/material/Stack'
 import TextField from '@mui/material/TextField'
 import { useState, type FormEvent } from 'react'
 import { Link as RouterLink, Navigate, useNavigate } from 'react-router-dom'
-import {
-  AuthShell,
-  signInWithEmail,
-  useAuthSession,
-} from '@features/auth'
+import { AuthShell, signInWithEmail, useAuthSession } from '@features/auth'
 
 export function LoginPage() {
   const navigate = useNavigate()
@@ -30,7 +26,7 @@ export function LoginPage() {
   }
 
   if (session) {
-    return <Navigate to="/cabinet" replace />
+    return <Navigate to='/cabinet' replace />
   }
 
   async function handleSubmit(event: FormEvent) {
@@ -47,49 +43,37 @@ export function LoginPage() {
   }
 
   return (
-    <AuthShell
-      title="Вход"
-      subtitle="Войдите по email, чтобы открыть кабинет."
-    >
-      <Stack spacing={3} component="form" onSubmit={(e) => void handleSubmit(e)}>
-        {error ? <Alert severity="error">{error}</Alert> : null}
+    <AuthShell title='Вход' subtitle='Войдите по email, чтобы открыть кабинет.'>
+      <Stack spacing={1} component='form' onSubmit={e => void handleSubmit(e)}>
+        {error ? <Alert severity='error'>{error}</Alert> : null}
 
         <TextField
-          label="Email"
-          type="email"
+          type='email'
           value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          autoComplete="email"
+          onChange={e => setEmail(e.target.value)}
+          autoComplete='email'
+          placeholder='Email'
           fullWidth
           required
         />
         <TextField
-          label="Пароль"
-          type="password"
+          placeholder='Пароль'
+          type='password'
           value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          autoComplete="current-password"
+          onChange={e => setPassword(e.target.value)}
+          autoComplete='current-password'
           fullWidth
           required
         />
-        <Button
-          type="submit"
-          variant="contained"
-          size="large"
-          disabled={pending}
-        >
+        <Button type='submit' variant='contained' disabled={pending}>
           {pending ? 'Входим…' : 'Войти'}
         </Button>
 
-        <Stack spacing={1}>
-          <Link
-            component={RouterLink}
-            to="/auth/forgot-password"
-            variant="body2"
-          >
+        <Stack spacing={1} direction='row' sx={{ justifyContent: 'space-between', pt: 2 }}>
+          <Link component={RouterLink} to='/auth/forgot-password' variant='body2'>
             Забыли пароль?
           </Link>
-          <Link component={RouterLink} to="/auth/register" variant="body2">
+          <Link component={RouterLink} to='/auth/register' variant='body2'>
             Создать аккаунт
           </Link>
         </Stack>
