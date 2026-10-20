@@ -8,7 +8,7 @@ import Container from '@mui/material/Container'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import { useEffect, useRef, useState } from 'react'
-import { Link as RouterLink, useNavigate, useParams } from 'react-router-dom'
+import { Link as RouterLink, useParams } from 'react-router-dom'
 import {
   getGuideRunPayload,
   isRunLive,
@@ -52,7 +52,6 @@ function formatElapsed(startedAt: string, nowMs: number): string {
 
 export function GuideRunPage() {
   const { runId } = useParams<{ runId: string }>()
-  const navigate = useNavigate()
   const [loading, setLoading] = useState(true)
   const [excursion, setExcursion] = useState<Excursion | null>(null)
   const [run, setRun] = useState<ExcursionRun | null>(null)
