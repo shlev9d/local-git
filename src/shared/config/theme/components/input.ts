@@ -40,7 +40,6 @@ export const inputComponents: Components = {
     styleOverrides: {
       root: singleLineRoot,
       input: { ...singleLineInput, paddingInline: 14 },
-      inputSizeSmall: { ...singleLineInput, paddingInline: 14 },
     },
   },
   MuiFilledInput: {
@@ -48,7 +47,6 @@ export const inputComponents: Components = {
     styleOverrides: {
       root: singleLineRoot,
       input: { ...singleLineInput, paddingInline: 12 },
-      inputSizeSmall: { ...singleLineInput, paddingInline: 12 },
     },
   },
   MuiInput: {

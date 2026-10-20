@@ -48,6 +48,11 @@ export const buttonComponents: Components = {
   MuiFab: {
     defaultProps: { size: 'small' },
     styleOverrides: {
+      root: {
+        width: H.large,
+        height: H.large,
+        minHeight: H.large,
+      },
       sizeSmall: {
         width: H.small,
         height: H.small,
@@ -57,11 +62,6 @@ export const buttonComponents: Components = {
         width: H.medium,
         height: H.medium,
         minHeight: H.medium,
-      },
-      sizeLarge: {
-        width: H.large,
-        height: H.large,
-        minHeight: H.large,
       },
     },
   },

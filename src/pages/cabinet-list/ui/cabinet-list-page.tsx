@@ -22,7 +22,6 @@ import {
   removeExcursion,
   startExcursion,
   stopExcursionRun,
-  visitorUrl,
   type Excursion,
   type ExcursionRun,
 } from '@entities/excursion'
