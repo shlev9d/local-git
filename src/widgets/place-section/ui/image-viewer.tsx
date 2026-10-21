@@ -25,40 +25,162 @@ type Props = {
   onClose: () => void
 }
 
+type Point = { x: number; y: number }
+
+type GestureState =
+  | { mode: 'none' }
+  | {
+      mode: 'pan'
+      pointerId: number
+      startX: number
+      startY: number
+      originX: number
+      originY: number
+    }
+  | {
+      mode: 'pinch'
+      startDistance: number
+      startScale: number
+      startOffset: Point
+      startMidpoint: Point
+    }
+
 const MIN_SCALE = 1
 const MAX_SCALE = 4
 const SCALE_STEP = 0.25
+
+function clampScale(value: number) {
+  return Math.min(MAX_SCALE, Math.max(MIN_SCALE, value))
+}
+
+function distance(a: Point, b: Point) {
+  return Math.hypot(b.x - a.x, b.y - a.y)
+}
+
+function midpoint(a: Point, b: Point): Point {
+  return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }
+}
+
+function pointerPoint(event: ReactPointerEvent): Point {
+  return { x: event.clientX, y: event.clientY }
+}
+
+/** Держит увеличенное фото в пределах контейнера (transform-origin: center). */
+function clampOffsetToBounds(
+  offset: Point,
+  scale: number,
+  rotation: number,
+  container: HTMLElement | null,
+  img: HTMLElement | null,
+): Point {
+  if (!container || !img || scale <= 1) return { x: 0, y: 0 }
+
+  const layoutW = img.offsetWidth
+  const layoutH = img.offsetHeight
+  const quarterTurns = (((rotation % 360) + 360) % 360) / 90
+  const swapped = quarterTurns % 2 === 1
+  const visualW = (swapped ? layoutH : layoutW) * scale
+  const visualH = (swapped ? layoutW : layoutH) * scale
+  const maxX = Math.max(0, (visualW - container.clientWidth) / 2)
+  const maxY = Math.max(0, (visualH - container.clientHeight) / 2)
+
+  return {
+    x: Math.min(maxX, Math.max(-maxX, offset.x)),
+    y: Math.min(maxY, Math.max(-maxY, offset.y)),
+  }
+}
 
 export function ImageViewer({ image, onClose }: Props) {
   const open = Boolean(image)
   const [scale, setScale] = useState(1)
   const [rotation, setRotation] = useState(0)
-  const [offset, setOffset] = useState({ x: 0, y: 0 })
-  const [dragging, setDragging] = useState(false)
-  const dragRef = useRef({
-    startX: 0,
-    startY: 0,
-    originX: 0,
-    originY: 0,
-  })
+  const [offset, setOffset] = useState<Point>({ x: 0, y: 0 })
+  const [gesturing, setGesturing] = useState(false)
+
+  const containerRef = useRef<HTMLDivElement | null>(null)
+  const imageRef = useRef<HTMLImageElement | null>(null)
+  const pointersRef = useRef(new Map<number, Point>())
+  const gestureRef = useRef<GestureState>({ mode: 'none' })
+  const scaleRef = useRef(scale)
+  const offsetRef = useRef(offset)
+  const rotationRef = useRef(rotation)
+
+  scaleRef.current = scale
+  offsetRef.current = offset
+  rotationRef.current = rotation
+
+  const commitOffset = (next: Point, nextScale = scaleRef.current) => {
+    const clamped = clampOffsetToBounds(
+      next,
+      nextScale,
+      rotationRef.current,
+      containerRef.current,
+      imageRef.current,
+    )
+    setOffset(clamped)
+    offsetRef.current = clamped
+    return clamped
+  }
 
   const reset = useCallback(() => {
     setScale(1)
     setRotation(0)
     setOffset({ x: 0, y: 0 })
-    setDragging(false)
+    setGesturing(false)
+    pointersRef.current.clear()
+    gestureRef.current = { mode: 'none' }
   }, [])
 
   useEffect(() => {
     if (open) reset()
   }, [open, image?.link, reset])
 
+  const applyScale = (next: number) => {
+    const clamped = clampScale(next)
+    setScale(clamped)
+    scaleRef.current = clamped
+    commitOffset(clamped === 1 ? { x: 0, y: 0 } : offsetRef.current, clamped)
+    return clamped
+  }
+
   const zoomBy = (delta: number) => {
-    setScale((prev) => {
-      const next = Math.min(MAX_SCALE, Math.max(MIN_SCALE, prev + delta))
-      if (next === 1) setOffset({ x: 0, y: 0 })
-      return next
-    })
+    applyScale(scaleRef.current + delta)
+  }
+
+  const rotateBy90 = () => {
+    const nextRotation = rotationRef.current + 90
+    setRotation(nextRotation)
+    rotationRef.current = nextRotation
+    commitOffset(offsetRef.current)
+  }
+
+  const beginPan = (event: ReactPointerEvent<HTMLDivElement>) => {
+    event.currentTarget.setPointerCapture(event.pointerId)
+    gestureRef.current = {
+      mode: 'pan',
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      originX: offsetRef.current.x,
+      originY: offsetRef.current.y,
+    }
+    setGesturing(true)
+  }
+
+  const beginPinch = () => {
+    const points = [...pointersRef.current.values()]
+    if (points.length < 2) return
+    const [a, b] = points
+    const dist = distance(a, b)
+    if (dist <= 0) return
+    gestureRef.current = {
+      mode: 'pinch',
+      startDistance: dist,
+      startScale: scaleRef.current,
+      startOffset: { ...offsetRef.current },
+      startMidpoint: midpoint(a, b),
+    }
+    setGesturing(true)
   }
 
   const handleWheel = (event: ReactWheelEvent) => {
@@ -67,27 +189,82 @@ export function ImageViewer({ image, onClose }: Props) {
   }
 
   const handlePointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (scale <= 1) return
-    event.currentTarget.setPointerCapture(event.pointerId)
-    dragRef.current = {
-      startX: event.clientX,
-      startY: event.clientY,
-      originX: offset.x,
-      originY: offset.y,
+    event.preventDefault()
+    pointersRef.current.set(event.pointerId, pointerPoint(event))
+
+    if (pointersRef.current.size >= 2) {
+      beginPinch()
+      return
     }
-    setDragging(true)
+
+    if (scaleRef.current > 1) {
+      beginPan(event)
+    }
   }
 
   const handlePointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (!dragging) return
-    setOffset({
-      x: dragRef.current.originX + (event.clientX - dragRef.current.startX),
-      y: dragRef.current.originY + (event.clientY - dragRef.current.startY),
-    })
+    if (!pointersRef.current.has(event.pointerId)) return
+    event.preventDefault()
+    pointersRef.current.set(event.pointerId, pointerPoint(event))
+
+    const gesture = gestureRef.current
+
+    if (gesture.mode === 'pinch') {
+      const points = [...pointersRef.current.values()]
+      if (points.length < 2) return
+      const [a, b] = points
+      const dist = distance(a, b)
+      if (dist <= 0) return
+
+      const nextScale = applyScale(gesture.startScale * (dist / gesture.startDistance))
+      const mid = midpoint(a, b)
+      commitOffset(
+        {
+          x: gesture.startOffset.x + (mid.x - gesture.startMidpoint.x),
+          y: gesture.startOffset.y + (mid.y - gesture.startMidpoint.y),
+        },
+        nextScale,
+      )
+      return
+    }
+
+    if (gesture.mode === 'pan' && gesture.pointerId === event.pointerId) {
+      commitOffset({
+        x: gesture.originX + (event.clientX - gesture.startX),
+        y: gesture.originY + (event.clientY - gesture.startY),
+      })
+    }
   }
 
-  const handlePointerUp = () => {
-    setDragging(false)
+  const handlePointerUp = (event: ReactPointerEvent<HTMLDivElement>) => {
+    pointersRef.current.delete(event.pointerId)
+
+    if (pointersRef.current.size >= 2) {
+      beginPinch()
+      return
+    }
+
+    if (pointersRef.current.size === 1 && scaleRef.current > 1) {
+      const [remainingId, point] = [...pointersRef.current.entries()][0]
+      try {
+        event.currentTarget.setPointerCapture(remainingId)
+      } catch {
+        // pointer may already be released by the browser
+      }
+      gestureRef.current = {
+        mode: 'pan',
+        pointerId: remainingId,
+        startX: point.x,
+        startY: point.y,
+        originX: offsetRef.current.x,
+        originY: offsetRef.current.y,
+      }
+      setGesturing(true)
+      return
+    }
+
+    gestureRef.current = { mode: 'none' }
+    setGesturing(false)
   }
 
   return (
@@ -128,11 +305,7 @@ export function ImageViewer({ image, onClose }: Props) {
           </IconButton>
         </Tooltip>
         <Tooltip title="Повернуть">
-          <IconButton
-            color="inherit"
-            onClick={() => setRotation((prev) => prev + 90)}
-            aria-label="Повернуть"
-          >
+          <IconButton color="inherit" onClick={rotateBy90} aria-label="Повернуть">
             <RotateRightIcon sx={{ color: '#fff' }} />
           </IconButton>
         </Tooltip>
@@ -150,6 +323,7 @@ export function ImageViewer({ image, onClose }: Props) {
 
       {image ? (
         <Box
+          ref={containerRef}
           onWheel={handleWheel}
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
@@ -161,13 +335,14 @@ export function ImageViewer({ image, onClose }: Props) {
             alignItems: 'center',
             justifyContent: 'center',
             overflow: 'hidden',
-            cursor: scale > 1 ? (dragging ? 'grabbing' : 'grab') : 'default',
+            cursor: scale > 1 ? (gesturing ? 'grabbing' : 'grab') : 'default',
             touchAction: 'none',
             userSelect: 'none',
           }}
         >
           <Box
             component="img"
+            ref={imageRef}
             src={assetUrl(image.link)}
             alt={image.title}
             draggable={false}
@@ -176,7 +351,7 @@ export function ImageViewer({ image, onClose }: Props) {
               maxHeight: '82vh',
               objectFit: 'contain',
               transform: `translate(${offset.x}px, ${offset.y}px) scale(${scale}) rotate(${rotation}deg)`,
-              transition: dragging ? 'none' : 'transform 0.15s ease',
+              transition: gesturing ? 'none' : 'transform 0.15s ease',
               transformOrigin: 'center center',
               pointerEvents: 'none',
             }}

@@ -116,7 +116,7 @@ type Place = {
 - Не longread: на экране одна активная точка; меню переключает контент (visitor и гид).
 - Правое sticky-меню (на mobile — FAB → Drawer).
 - Пустые `images` / `links` и `description: null` не показывать.
-- Клик по фото → fullscreen viewer (zoom колёсиком/кнопками, rotate 90°, pan при zoom > 1).
+- Клик по фото → fullscreen viewer (pinch двумя пальцами, zoom колёсиком/кнопками, rotate 90°, pan при zoom > 1); зум только картинки, не страницы.
 - `place.link` с `http(s)` открывается как есть; иначе раньше был fallback на Google Search (сейчас у всех Яндекс URL).
 - Шрифт: один — Inter (текст и заголовки).
 - Тема: холодный сине-серый + тёплый вторичный акцент; без «AI-фиолетового».
@@ -153,7 +153,7 @@ type Place = {
    Осталось: дотянуть UI кабинета / экрана гида / visitor под тот же user-flow; auth/review → FormInput по желанию.
 
 2. **Картинки: увеличение и свайпы** — ⏳ частично  
-   ✅ Зум / rotate / pan в ImageViewer.  
+   ✅ Зум / rotate / pan в ImageViewer (в т.ч. pinch двумя пальцами).  
    Осталось: свайп между фото внутри точки.
 
 3. **Планшетный режим для гида** — запланировано  
@@ -181,6 +181,11 @@ type Place = {
 | `entities/*/README.md`, `features/auth/README.md` | примеры slice-доки |
 
 ## История изменений
+
+### 2026-10-21 — Pinch-zoom в ImageViewer
+
+- Fullscreen фото: pinch двумя пальцами (scale + pan центра щипка); один палец — pan при zoom > 1.
+- Жесты только на области картинки (`touchAction: none`); страница/диалог не зумятся.
 
 ### 2026-10-21 — UI редактора экскурсии + shared forms
 
