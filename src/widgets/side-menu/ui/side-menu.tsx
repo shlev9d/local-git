@@ -1,6 +1,7 @@
 import MenuIcon from '@mui/icons-material/Menu'
 import NearMeOutlinedIcon from '@mui/icons-material/NearMeOutlined'
 import PlaceOutlinedIcon from '@mui/icons-material/PlaceOutlined'
+import QrCode2Icon from '@mui/icons-material/QrCode2'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Drawer from '@mui/material/Drawer'
@@ -22,7 +23,16 @@ type Props = {
   focusId?: string | null
   routeMapUrl?: string | null
   footer?: ReactNode
+  /** QR рядом с бургером (мобилка) и в сайдбаре (десктоп) */
+  onQrClick?: () => void
 }
+
+const fabSx = {
+  bgcolor: 'primary.main',
+  color: 'primary.contrastText',
+  boxShadow: 3,
+  '&:hover': { bgcolor: 'primary.light' },
+} as const
 
 function MenuContent({
   places,
@@ -133,8 +143,20 @@ export function SideMenu({
   focusId = null,
   routeMapUrl,
   footer,
+  onQrClick,
 }: Props) {
   const [mobileOpen, setMobileOpen] = useState(false)
+
+  const desktopFooter = (
+    <>
+      {onQrClick ? (
+        <Button variant="contained" startIcon={<QrCode2Icon />} fullWidth onClick={onQrClick}>
+          QR посетителям
+        </Button>
+      ) : null}
+      {footer}
+    </>
+  )
 
   return (
     <>
@@ -159,28 +181,31 @@ export function SideMenu({
           focusId={focusId}
           onSelect={onSelect}
           routeMapUrl={routeMapUrl}
-          footer={footer}
+          footer={desktopFooter}
           onNavigate={() => undefined}
         />
       </Box>
 
-      <IconButton
-        onClick={() => setMobileOpen(true)}
-        aria-label="Открыть меню"
+      <Stack
+        direction="row"
+        spacing={1}
         sx={{
-          display: { xs: 'inline-flex', md: 'none' },
+          display: { xs: 'flex', md: 'none' },
           position: 'fixed',
           right: 16,
           bottom: 16,
-          zIndex: (t) => t.zIndex.speedDial,
-          bgcolor: 'primary.main',
-          color: 'primary.contrastText',
-          boxShadow: 3,
-          '&:hover': { bgcolor: 'primary.light' },
+          zIndex: t => t.zIndex.speedDial,
         }}
       >
-        <MenuIcon />
-      </IconButton>
+        {onQrClick ? (
+          <IconButton onClick={onQrClick} aria-label="QR посетителям" sx={fabSx}>
+            <QrCode2Icon />
+          </IconButton>
+        ) : null}
+        <IconButton onClick={() => setMobileOpen(true)} aria-label="Открыть меню" sx={fabSx}>
+          <MenuIcon />
+        </IconButton>
+      </Stack>
 
       <Drawer
         anchor="right"
