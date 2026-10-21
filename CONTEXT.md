@@ -70,7 +70,8 @@ src/
   entities/            # excursion, place
   shared/api/supabase  # единый клиент
   shared/config/theme  # MUI theme (palette / sizes / components)
-  shared/lib/          # compress-image, device-id
+  shared/lib/          # compress-image, excursion-images, device-id
+  shared/ui/           # form-input, form-select
 public/                # favicon
 supabase/migrations/   # 001…010 (+ one active run per owner)
 ```
@@ -89,6 +90,7 @@ Aliases: `@app/*` … `@shared/*`. Импорты: `@layer/slice` или `@layer
 | Сессия | Supabase Auth SDK (JWT в storage браузера — не наши ключи `musy.*`) |
 | Экскурсии | Supabase `excursions` / `places` / … |
 | Создание | черновик в редакторе; в БД/Storage — только после «Сохранить» |
+| Редактор | accordion-точки; FormInput/FormSelect; fixed footer Save/Cancel |
 | Удаление | из списка кабинета сразу (БД + папка Storage) |
 | Запуск | `excursion_runs` → экран гида `/cabinet/runs/:runId`; visitor `/e/{runId}` |
 | Seed / icons | удалены; контент только из БД / Storage |
@@ -119,6 +121,8 @@ type Place = {
 - Шрифт: один — Inter (текст и заголовки).
 - Тема: холодный сине-серый + тёплый вторичный акцент; без «AI-фиолетового».
 - Размеры control (Button / Input / IconButton / Chip / Toggle / Fab): `small` 32px, `medium` 40px, `large` 48px; по умолчанию `small`.
+- Формы кабинета: `@shared/ui/form-input` / `form-select` (FormLabel + control; `useId`, `required` на input); auth/review пока на TextField.
+- Редактор экскурсии: точки в accordion (одна раскрыта); в summary — название, Select позиции в очереди, удаление; минимум одна точка; полезные ссылки — список / режим правки; Save/Cancel — fixed footer (`safe-area-inset-bottom`); submit формы.
 
 ## Что сознательно убрано
 
@@ -140,17 +144,19 @@ type Place = {
 
 Для демо и soft launch с знакомыми гидами пункты 1–2 обычно приемлемы. Перед массовым публичным QR важнее 1 и 3.
 
-## Планы (бэклог, не сделано)
+## Планы (бэклог)
 
-Статус: **запланировано** (2026-10-20). Порядок — ориентир, не жёсткий спринт.
+Статус обновлён: **2026-10-21**. Порядок — ориентир, не жёсткий спринт.
 
-1. **UI под user-flow + шрифт**  
-   Пересобрать интерфейс под реальный сценарий гида/посетителя; обновить типографику.
+1. **UI под user-flow + шрифт** — ⏳ частично  
+   ✅ Inter; тема + высоты control; auth compact; редактор (accordion, FormInput/FormSelect, fixed footer).  
+   Осталось: дотянуть UI кабинета / экрана гида / visitor под тот же user-flow; auth/review → FormInput по желанию.
 
-2. **Картинки: увеличение и свайпы**  
-   Просмотр фото с зумом и жестами свайпа (галерея в пределах точки).
+2. **Картинки: увеличение и свайпы** — ⏳ частично  
+   ✅ Зум / rotate / pan в ImageViewer.  
+   Осталось: свайп между фото внутри точки.
 
-3. **Планшетный режим для гида**  
+3. **Планшетный режим для гида** — запланировано  
    Отдельный режим (планшет): на экране в основном **только фото** текущей точки — зум и боковой скролл внутри точки.  
    На последнем фото / в конце точки — действие «Дальше» / следующая точка (**уточнить UX**). Переход в режим подсказок.  
    *(Детали кнопки перехода — додумать при реализации.)*
@@ -158,9 +164,9 @@ type Place = {
 4. **Подсветка активной точки у посетителей** — ✅ сделано (2026-10-21)  
    Маяк `excursion_runs.current_place_id`: гид двигает только «Дальше» (меню = просмотр подсказок). Visitor листает свободно; подсветка + «К актуальной». Автопрыжок не делаем.
 
-5. **Лёгкие картинки без потери качества + быстрая отдача**  
-   Максимально ужать вес изображений при сохранении качества; быстрый показ.  
-   Либо сначала лоадер/прогрев контента, чтобы дальше у пользователя всё открывалось плавно.
+5. **Лёгкие картинки без потери качества + быстрая отдача** — ⏳ частично  
+   ✅ Сжатие при выборе файла + upload в Storage после Save.  
+   Осталось: сильнее ужать вес / лоадер-прогрев для плавного показа.
 
 ## Правила агента и архитектура (нужное)
 
@@ -175,6 +181,17 @@ type Place = {
 | `entities/*/README.md`, `features/auth/README.md` | примеры slice-доки |
 
 ## История изменений
+
+### 2026-10-21 — UI редактора экскурсии + shared forms
+
+- `@shared/ui/form-input` / `form-select` — FormLabel + OutlinedInput/Select (+ helperText); `useId`; `required` на control (HTML5).
+- Пока только редактор; auth/review остаются на TextField.
+- Точки: accordion (одна раскрыта); summary — название, Select позиции (`aria-label`), удаление; минимум одна точка.
+- `reorderPlace` — перестановка на произвольный индекс + перенумерация `sortOrder`.
+- Полезные ссылки: компактный список ↔ режим правки полей.
+- Форма + fixed footer Save/Cancel (`form=` / submit); `safe-area-inset-bottom`.
+- Тема: multiline padding через `ownerState` (MUI 9).
+- План «UI + шрифт» отмечен частично (см. Планы).
 
 ### 2026-10-21 — Одна активная сессия на гида
 
@@ -191,6 +208,7 @@ type Place = {
 
 - MUI theme → `@shared/config/theme` (palette, typography, shape, sizes, components/*).
 - Высоты control: `small` 32 / `medium` 40 / `large` 48; multiline без жёсткой высоты.
+- У multiline padding только на root (дефолт MUI); на textarea `padding: 0` через `ownerState.multiline` (в MUI 9 нет класса `inputMultiline`).
 - `app` только подключает `ThemeProvider`.
 
 ### 2026-10-21 — Auth UI и размеры MUI по умолчанию

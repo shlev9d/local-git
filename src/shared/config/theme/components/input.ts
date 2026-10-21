@@ -1,4 +1,4 @@
-import type { Components } from '@mui/material/styles'
+import type { Components, Theme } from '@mui/material/styles'
 import { controlHeight as H } from '../sizes'
 
 /** Фиксированная высота + flex-центрирование текста (без height:100% на input). */
@@ -21,7 +21,26 @@ const singleLineInput = {
   boxSizing: 'border-box' as const,
 }
 
-export const inputComponents: Components = {
+/**
+ * Single-line: padding на input.
+ * Multiline: padding на root (дефолт MUI) → на textarea только 0.
+ * В MUI 9 нет класса inputMultiline — ветка через ownerState.
+ */
+function outlinedInputStyles({ ownerState }: { ownerState: { multiline?: boolean } }) {
+  return {
+    ...singleLineInput,
+    ...(ownerState.multiline ? { padding: 0 } : { paddingInline: 14 }),
+  }
+}
+
+function filledInputStyles({ ownerState }: { ownerState: { multiline?: boolean } }) {
+  return {
+    ...singleLineInput,
+    ...(ownerState.multiline ? { padding: 0 } : { paddingInline: 12 }),
+  }
+}
+
+export const inputComponents: Components<Theme> = {
   MuiTextField: {
     defaultProps: { size: 'small' },
   },
@@ -32,28 +51,34 @@ export const inputComponents: Components = {
     defaultProps: { size: 'small' },
     styleOverrides: {
       root: singleLineRoot,
-      input: singleLineInput,
+      input: ({ ownerState }) => ({
+        ...singleLineInput,
+        ...(ownerState.multiline ? { padding: 0 } : null),
+      }),
     },
   },
   MuiOutlinedInput: {
     defaultProps: { size: 'small' },
     styleOverrides: {
       root: singleLineRoot,
-      input: { ...singleLineInput, paddingInline: 14 },
+      input: outlinedInputStyles,
     },
   },
   MuiFilledInput: {
     defaultProps: { size: 'small' },
     styleOverrides: {
       root: singleLineRoot,
-      input: { ...singleLineInput, paddingInline: 12 },
+      input: filledInputStyles,
     },
   },
   MuiInput: {
     defaultProps: { size: 'small' },
     styleOverrides: {
       root: singleLineRoot,
-      input: singleLineInput,
+      input: ({ ownerState }) => ({
+        ...singleLineInput,
+        ...(ownerState.multiline ? { padding: 0 } : null),
+      }),
     },
   },
   MuiSelect: {

@@ -22,6 +22,7 @@ src/
   shared/api/supabase      # createClient (Auth / later DB)
   shared/config/theme      # MUI theme (palette, sizes, components)
   shared/lib/              # compress-image, excursion-images, device-id
+  shared/ui/               # form-input, form-select и другие переиспользуемые UI
 ```
 
 ## Каркас slice (эталон)
@@ -69,5 +70,7 @@ Aliases (как в Nemesis): только `@layer/*`.
 | Compress | `@shared/lib/compress-image` |
 | Storage cleanup | `@shared/lib/excursion-images` |
 | device_id (localStorage) | `@shared/lib/device-id` |
+| FormLabel + OutlinedInput | `@shared/ui/form-input` |
+| FormLabel + Select | `@shared/ui/form-select` |
 
 Не создавать feature-фасады над entity (pass-through). Не плодить пустые `api/` / `providers/` без реального клиента.
