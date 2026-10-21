@@ -7,6 +7,7 @@ import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import { useState } from 'react'
 import { submitRunReview } from '@entities/excursion'
+import { writeReviewUiState } from '../lib'
 
 const COMMENT_MAX = 500
 
@@ -54,12 +55,14 @@ export function ReviewForm({
         rating,
         comment,
       })
+      writeReviewUiState(runId, 'done')
       setDone(true)
       onSubmitted?.()
     } catch (e) {
       const message =
         e instanceof Error ? e.message : 'Не удалось отправить отзыв'
       if (/уже оставили/i.test(message)) {
+        writeReviewUiState(runId, 'done')
         setDone(true)
         onSubmitted?.()
         return

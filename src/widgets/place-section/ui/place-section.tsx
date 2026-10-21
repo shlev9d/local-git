@@ -1,10 +1,6 @@
-import NearMeOutlinedIcon from '@mui/icons-material/NearMeOutlined'
 import Box from '@mui/material/Box'
-import IconButton from '@mui/material/IconButton'
 import Stack from '@mui/material/Stack'
-import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
-import { isExternalUrl } from '@entities/place/lib'
 import type { Place } from '@entities/place/model'
 import { ImageGallery } from './image-gallery'
 import { UsefulLinks } from './useful-links'
@@ -12,70 +8,16 @@ import { UsefulLinks } from './useful-links'
 type Props = {
   id: string
   place: Place
-  index: number
 }
 
-export function PlaceSection({ id, place, index }: Props) {
-  const mapHref = isExternalUrl(place.link)
-    ? place.link
-    : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place.link)}`
-
+export function PlaceSection({ id, place }: Props) {
   return (
-    <Box
-      component="section"
-      aria-labelledby={`place-title-${id}`}
-      sx={{ py: { xs: 1, md: 2 } }}
-    >
-      <Stack
-        direction="row"
-        spacing={2}
-        sx={{
-          mb: 2.5,
-          alignItems: 'flex-start',
-          justifyContent: 'space-between',
-        }}
-      >
-        <Box>
-          <Typography
-            variant="overline"
-            color="secondary.main"
-            sx={{ letterSpacing: '0.12em' }}
-          >
-            Точка {index}
-          </Typography>
-          <Typography variant="h4" component="h2" id={`place-title-${id}`}>
-            {place.title}
-          </Typography>
-        </Box>
-
-        <Tooltip title="Точка на карте">
-          <IconButton
-            component="a"
-            href={mapHref}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label={`Открыть на карте: ${place.title}`}
-            color="primary"
-            sx={{
-              border: '1px solid',
-              borderColor: 'divider',
-              bgcolor: 'background.paper',
-            }}
-          >
-            <NearMeOutlinedIcon />
-          </IconButton>
-        </Tooltip>
-      </Stack>
-
+    <Box component="section" aria-labelledby={`place-title-${id}`} sx={{ py: { xs: 1, md: 2 } }}>
       <Stack spacing={3}>
         <ImageGallery images={place.images} />
 
         {place.description ? (
-          <Typography
-            variant="body1"
-            color="text.secondary"
-            sx={{ lineHeight: 1.7 }}
-          >
+          <Typography variant="body1" color="text.secondary" sx={{ lineHeight: 1.7 }}>
             {place.description}
           </Typography>
         ) : null}

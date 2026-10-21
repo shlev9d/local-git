@@ -5,7 +5,7 @@
 
 ## О проекте
 
-**Карманный гид** — кабинет гида (CRUD экскурсий, запуск с QR) + longread для посетителей по публичной ссылке.
+**Карманный гид** — кабинет гида (CRUD экскурсий, запуск с QR) + экран посетителя по публичной ссылке (одна точка за раз, меню маршрута).
 
 - **Стек:** React + Vite + TypeScript + MUI + react-router-dom + Supabase (Auth + Postgres)
 - **Архитектура:** FSD lite (`app` → `pages` → `widgets` → `features` → `entities` → `shared`)
@@ -26,11 +26,12 @@
 
 «Запустить» создаёт `excursion_runs` и открывает экран гида; посетители — `/e/{runId}`.  
 «Остановить» → `status = stopped` (с экрана гида или из списка). Visitor/гид подписаны на Realtime.  
-Актуальная точка группы: `excursion_runs.current_place_id` (гид); у visitor — подсветка + «К актуальной»; просмотр меню свободный.  
+Актуальная точка группы: `excursion_runs.current_place_id` (гид); у visitor — подсветка в меню + «К актуальной» внизу; просмотр меню свободный.  
 Подсказки гида — таблица `place_hints` (только владелец по RLS); visitor/anon не читают.  
 У гида одновременно не больше одной active-сессии (`excursion_runs`); разные гиды независимы. В кабинете при live показывается только запущенная экскурсия.  
-Отзывы: 0–5 ×0.5, текст ≤500; только после посещения (live → `excursion_run_visitors`); unique(run, device); окно 10 мин после конца (без контента точек); «Не сейчас» в состоянии страницы.  
-Уникальные посетители: `gid.device_id` → `excursion_run_visitors` (только пока live).
+Отзывы: 0–5 ×0.5, текст ≤500; только после посещения (live → `excursion_run_visitors`); unique(run, device); окно 10 мин после конца (без контента точек). «Отправить» / «Не сейчас» → `gid.review_ui.{runId}` в localStorage, чтобы после reload не показывать форму снова.  
+Уникальные посетители: `gid.device_id` → `excursion_run_visitors` (только пока live).  
+Допустимые ключи localStorage: `gid.device_id`, `gid.review_ui.*` (+ сессия Auth SDK). Домен экскурсий/runs — только Supabase.
 
 ## Репозиторий и деплой
 
@@ -66,11 +67,11 @@ src/
   app/                 # ThemeProvider, маршруты
   pages/               # auth, cabinet-list, excursion-editor, excursion-stats, guide-run, visitor
   widgets/             # excursion-viewer, place-section, side-menu, run-qr-panel, run-timeline-report
-  features/            # auth, upload-image, submit-review
+  features/            # auth, upload-image, submit-review (+ lib UI-состояния отзыва)
   entities/            # excursion, place
   shared/api/supabase  # единый клиент
   shared/config/theme  # MUI theme (palette / sizes / components)
-  shared/lib/          # compress-image, excursion-images, device-id
+  shared/lib/          # compress-image, excursion-images, device-id, hide-scrollbar
   shared/ui/           # form-input, form-select
 public/                # favicon
 supabase/migrations/   # 001…010 (+ one active run per owner)
@@ -114,10 +115,13 @@ type Place = {
 ## UI / UX договорённости
 
 - Не longread: на экране одна активная точка; меню переключает контент (visitor и гид).
-- Правое sticky-меню (на mobile — FAB → Drawer).
+- Каркас visitor/гид: `100dvh`, название точки (или шапка гида) над скроллом, контент скроллится без видимой полосы (`@shared/lib/hide-scrollbar`), низ — действия.
+- Меню: desktop — sticky сайдбар; mobile — FAB(ы) справа внизу → Drawer. У visitor рядом с бургером — карта текущей точки; у гида — QR. В сайдбаре/drawer visitor: «Точка на карте» (+ «Общий маршрут», если задан `route_map_url`).
+- Visitor: «К актуальной точке» в нижнем Stack только если смотрит не маяк; у гида там же «Дальше» / «Завершить» или «К актуальной».
+- `PlaceSection` — только контент точки (фото, описание, ссылки); заголовок «Точка N - …» рисует viewer/гид снаружи.
 - Пустые `images` / `links` и `description: null` не показывать.
 - Клик по фото → fullscreen viewer (pinch двумя пальцами, zoom колёсиком/кнопками, rotate 90°, pan при zoom > 1); зум только картинки, не страницы.
-- `place.link` с `http(s)` открывается как есть; иначе раньше был fallback на Google Search (сейчас у всех Яндекс URL).
+- `place.link` с `http(s)` открывается как есть; иначе fallback на Google Maps search (в данных обычно Яндекс URL).
 - Шрифт: один — Inter (текст и заголовки).
 - Тема: холодный сине-серый + тёплый вторичный акцент; без «AI-фиолетового».
 - Размеры control (Button / Input / IconButton / Chip / Toggle / Fab): `small` 32px, `medium` 40px, `large` 48px; по умолчанию `small`.
@@ -127,8 +131,9 @@ type Place = {
 ## Что сознательно убрано
 
 - Seed: `seed-data.json`, `public/icons/*.jpg`, хардкод общего маршрута Яндекс
-- localStorage для экскурсий / running / демо-сессии
+- localStorage для домена (экскурсии / running / демо-сессии) — не путать с `gid.device_id` / `gid.review_ui.*`
 - Промежуточные JSON/docx портфолио
+- Шапка «Авторская экскурсия» + title/subtitle в `ExcursionViewer` (остались название точки и контент)
 
 ## Известные ограничения (простым языком)
 
@@ -136,7 +141,7 @@ type Place = {
 
 Что ещё слабее, чем хотелось бы для «открытого интернета»:
 
-1. **Отзывы и «уникальные посетители»** — считаем по метке в браузере (`gid.device_id`). Другой телефон / инкогнито / очистка данных = новый человек. Для своих групп ок; от накрутки не защищает.
+1. **Отзывы и «уникальные посетители»** — device и UI «уже ответил» живут в браузере (`gid.device_id`, `gid.review_ui.*`). Другой телефон / инкогнито / очистка = новый человек и снова форма (повторный insert в БД всё равно режется unique). Для своих групп ок; от накрутки не защищает.
 2. **Залогиненный гид теоретически может узнать чужие live-сессии** через API (не через кабинет). Нужно, чтобы под логином открывался чужой `/e/:runId` как visitor. Кабинет чужих не показывает.
 3. **Нет автотестов** — поломку окон live / 10 мин на отзыв / RLS ловят только руками.
 4. **«Сохранить» экскурсию** — при обрыве сети часть точек/фото может записаться, часть нет (нет одной транзакции).
@@ -149,8 +154,8 @@ type Place = {
 Статус обновлён: **2026-10-21**. Порядок — ориентир, не жёсткий спринт.
 
 1. **UI под user-flow + шрифт** — ⏳ частично  
-   ✅ Inter; тема + высоты control; auth compact; редактор (accordion, FormInput/FormSelect, fixed footer).  
-   Осталось: дотянуть UI кабинета / экрана гида / visitor под тот же user-flow; auth/review → FormInput по желанию.
+   ✅ Inter; тема + высоты control; auth compact; редактор (accordion, FormInput/FormSelect, fixed footer); visitor/гид: общий каркас `100dvh`, меню + карта/QR FABs, скрытый scrollbar.  
+   Осталось: дотянуть UI кабинета; auth/review → FormInput по желанию.
 
 2. **Картинки: увеличение и свайпы** — ⏳ частично  
    ✅ Зум / rotate / pan в ImageViewer (в т.ч. pinch двумя пальцами).  
@@ -197,6 +202,12 @@ type Place = {
 - Форма + fixed footer Save/Cancel (`form=` / submit); `safe-area-inset-bottom`.
 - Тема: multiline padding через `ownerState` (MUI 9).
 - План «UI + шрифт» отмечен частично (см. Планы).
+
+### 2026-10-21 — Visitor/гид: каркас, карта, отзыв после reload
+
+- Общий каркас: `100dvh` + заголовок над скроллом + скрытая полоса (`@shared/lib/hide-scrollbar`) + нижние действия.
+- Visitor: название точки сверху; «К актуальной» только если ушёл с маяка; карта точки — FAB (mobile) + кнопка в SideMenu; без title/subtitle экскурсии в viewer.
+- Отзыв: после «Отправить» / «Не сейчас» → `gid.review_ui.{runId}`; reload в окне 10 мин показывает «спасибо» / «можно закрыть», не пустую форму. БД не менялась.
 
 ### 2026-10-21 — Одна активная сессия на гида
 

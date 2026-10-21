@@ -21,7 +21,7 @@ import {
   type ExcursionRun,
 } from '@entities/excursion'
 import { getSortedPlaces } from '@entities/place/lib'
-import { ReviewForm } from '@features/submit-review'
+import { readReviewUiState, ReviewForm, writeReviewUiState } from '@features/submit-review'
 import { ExcursionViewer } from '@widgets/excursion-viewer'
 
 export function VisitorPage() {
@@ -49,8 +49,9 @@ export function VisitorPage() {
     void (async () => {
       setLoading(true)
       setMessage(null)
-      setReviewDone(false)
-      setReviewDismissed(false)
+      const savedReview = readReviewUiState(runId)
+      setReviewDone(savedReview === 'done')
+      setReviewDismissed(savedReview === 'dismissed')
       try {
         const session = await getVisitorSession(runId)
         if (cancelled) return
@@ -190,8 +191,14 @@ export function VisitorPage() {
             <ReviewForm
               runId={runId}
               excursionId={excursion.id}
-              onSubmitted={() => setReviewDone(true)}
-              onDismiss={() => setReviewDismissed(true)}
+              onSubmitted={() => {
+                writeReviewUiState(runId, 'done')
+                setReviewDone(true)
+              }}
+              onDismiss={() => {
+                writeReviewUiState(runId, 'dismissed')
+                setReviewDismissed(true)
+              }}
             />
           </>
         )}
@@ -202,8 +209,6 @@ export function VisitorPage() {
   return (
     <>
       <ExcursionViewer
-        title={excursion.title}
-        subtitle={`${excursion.durationMinutes} мин · ${places.length} точек`}
         places={places}
         routeMapUrl={excursion.routeMapUrl || null}
         currentPlaceId={run.currentPlaceId}
@@ -232,7 +237,10 @@ export function VisitorPage() {
               runId={runId}
               excursionId={excursion.id}
               dense
-              onSubmitted={() => setReviewDone(true)}
+              onSubmitted={() => {
+                writeReviewUiState(runId, 'done')
+                setReviewDone(true)
+              }}
             />
           </Box>
         </DialogContent>

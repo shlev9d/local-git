@@ -20,6 +20,7 @@ import {
   type RunTimelineEvent,
 } from '@entities/excursion'
 import { getSortedPlaces } from '@entities/place/lib'
+import { hideScrollbarSx } from '@shared/lib/hide-scrollbar'
 import { QrFullscreenDialog } from '@widgets/run-qr-panel'
 import { RunTimelineReport } from '@widgets/run-timeline-report'
 import { SideMenu } from '@widgets/side-menu'
@@ -332,7 +333,14 @@ export function GuideRunPage() {
         </Box>
       </Box>
 
-      <Box sx={{ flex: 1, minHeight: 0, overflow: 'auto' }}>
+      <Box
+        sx={{
+          flex: 1,
+          minHeight: 0,
+          overflow: 'auto',
+          ...hideScrollbarSx,
+        }}
+      >
         <Box
           sx={{
             display: 'grid',

@@ -17,11 +17,11 @@ src/
   app/                     # ThemeProvider, routes
   pages/                   # auth/*, cabinet-list, excursion-editor, excursion-stats, guide-run, visitor
   widgets/                 # excursion-viewer, place-section, side-menu, run-qr-panel, run-timeline-report
-  features/                # auth, upload-image, submit-review
+  features/                # auth, upload-image, submit-review (ui + lib review_ui state)
   entities/                # excursion, place
   shared/api/supabase      # createClient (Auth / later DB)
   shared/config/theme      # MUI theme (palette, sizes, components)
-  shared/lib/              # compress-image, excursion-images, device-id
+  shared/lib/              # compress-image, excursion-images, device-id, hide-scrollbar
   shared/ui/               # form-input, form-select и другие переиспользуемые UI
 ```
 

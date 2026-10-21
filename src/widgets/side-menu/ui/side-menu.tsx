@@ -22,6 +22,9 @@ type Props = {
   /** Маяк группы (актуальная точка гида); подсветка в меню */
   focusId?: string | null
   routeMapUrl?: string | null
+  /** Ссылка на карту текущей точки — иконка рядом с бургером (мобилка) */
+  mapHref?: string | null
+  mapLabel?: string
   footer?: ReactNode
   /** QR рядом с бургером (мобилка) и в сайдбаре (десктоп) */
   onQrClick?: () => void
@@ -41,6 +44,8 @@ function MenuContent({
   onSelect,
   onNavigate,
   routeMapUrl,
+  mapHref,
+  mapLabel,
   footer,
 }: {
   places: PlaceEntry[]
@@ -49,6 +54,8 @@ function MenuContent({
   onSelect: (placeId: string) => void
   onNavigate: () => void
   routeMapUrl?: string | null
+  mapHref?: string | null
+  mapLabel?: string
   footer?: ReactNode
 }) {
   return (
@@ -118,6 +125,20 @@ function MenuContent({
 
       <Stack spacing={1} sx={{ mt: 'auto' }}>
         {footer}
+        {mapHref ? (
+          <Button
+            component="a"
+            href={mapHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            variant="outlined"
+            startIcon={<NearMeOutlinedIcon />}
+            fullWidth
+            aria-label={mapLabel}
+          >
+            Точка на карте
+          </Button>
+        ) : null}
         {routeMapUrl ? (
           <Button
             component="a"
@@ -142,6 +163,8 @@ export function SideMenu({
   onSelect,
   focusId = null,
   routeMapUrl,
+  mapHref = null,
+  mapLabel = 'Открыть на карте',
   footer,
   onQrClick,
 }: Props) {
@@ -181,6 +204,8 @@ export function SideMenu({
           focusId={focusId}
           onSelect={onSelect}
           routeMapUrl={routeMapUrl}
+          mapHref={mapHref}
+          mapLabel={mapLabel}
           footer={desktopFooter}
           onNavigate={() => undefined}
         />
@@ -197,6 +222,18 @@ export function SideMenu({
           zIndex: t => t.zIndex.speedDial,
         }}
       >
+        {mapHref ? (
+          <IconButton
+            component="a"
+            href={mapHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={mapLabel}
+            sx={fabSx}
+          >
+            <NearMeOutlinedIcon />
+          </IconButton>
+        ) : null}
         {onQrClick ? (
           <IconButton onClick={onQrClick} aria-label="QR посетителям" sx={fabSx}>
             <QrCode2Icon />
@@ -219,6 +256,8 @@ export function SideMenu({
           focusId={focusId}
           onSelect={onSelect}
           routeMapUrl={routeMapUrl}
+          mapHref={mapHref}
+          mapLabel={mapLabel}
           footer={footer}
           onNavigate={() => setMobileOpen(false)}
         />
