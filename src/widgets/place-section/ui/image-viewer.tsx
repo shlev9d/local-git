@@ -22,6 +22,21 @@ import {
 import { assetUrl } from '@entities/place/lib'
 import type { PlaceImage } from '@entities/place/model'
 import { useHistoryOverlay } from '@shared/lib/history-overlay'
+import {
+  clampOffsetToBounds,
+  clampScale,
+  distance,
+  DOUBLE_TAP_MS,
+  DOUBLE_TAP_SCALE,
+  DOUBLE_TAP_SLOP_PX,
+  EDGE_RUBBER,
+  midpoint,
+  type Point,
+  SCALE_STEP,
+  SWIPE_THRESHOLD_PX,
+  TAP_MOVE_SLOP_PX,
+} from './image-viewer-math'
+import { prefetchAdjacent } from './image-viewer-prefetch'
 
 type Props = {
   images: PlaceImage[]
@@ -30,8 +45,6 @@ type Props = {
   onClose: () => void
   onIndexChange: (index: number) => void
 }
-
-type Point = { x: number; y: number }
 
 type GestureState =
   | { mode: 'none' }
@@ -57,63 +70,8 @@ type GestureState =
       startMidpoint: Point
     }
 
-const MIN_SCALE = 1
-const MAX_SCALE = 4
-const SCALE_STEP = 0.25
-const DOUBLE_TAP_SCALE = 2.5
-const SWIPE_THRESHOLD_PX = 50
-const EDGE_RUBBER = 0.28
-const TAP_MOVE_SLOP_PX = 40
-const DOUBLE_TAP_MS = 300
-const DOUBLE_TAP_SLOP_PX = 48
-
-function clampScale(value: number) {
-  return Math.min(MAX_SCALE, Math.max(MIN_SCALE, value))
-}
-
-function distance(a: Point, b: Point) {
-  return Math.hypot(b.x - a.x, b.y - a.y)
-}
-
-function midpoint(a: Point, b: Point): Point {
-  return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }
-}
-
 function pointerPoint(event: ReactPointerEvent): Point {
   return { x: event.clientX, y: event.clientY }
-}
-
-/** Держит увеличенное фото в пределах контейнера (transform-origin: center). */
-function clampOffsetToBounds(
-  offset: Point,
-  scale: number,
-  rotation: number,
-  container: HTMLElement | null,
-  img: HTMLElement | null,
-): Point {
-  if (!container || !img || scale <= 1) return { x: 0, y: 0 }
-
-  const layoutW = img.offsetWidth
-  const layoutH = img.offsetHeight
-  const quarterTurns = (((rotation % 360) + 360) % 360) / 90
-  const swapped = quarterTurns % 2 === 1
-  const visualW = (swapped ? layoutH : layoutW) * scale
-  const visualH = (swapped ? layoutW : layoutH) * scale
-  const maxX = Math.max(0, (visualW - container.clientWidth) / 2)
-  const maxY = Math.max(0, (visualH - container.clientHeight) / 2)
-
-  return {
-    x: Math.min(maxX, Math.max(-maxX, offset.x)),
-    y: Math.min(maxY, Math.max(-maxY, offset.y)),
-  }
-}
-
-function prefetchAdjacent(images: PlaceImage[], centerIndex: number) {
-  for (const i of [centerIndex - 1, centerIndex + 1]) {
-    if (i < 0 || i >= images.length) continue
-    const preload = new window.Image()
-    preload.src = assetUrl(images[i].link)
-  }
 }
 
 export function ImageViewer({ images, index, onClose, onIndexChange }: Props) {

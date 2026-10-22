@@ -2,24 +2,11 @@ import Divider from '@mui/material/Divider'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import { formatTimelineLabel, type RunTimelineEvent } from '@entities/excursion'
+import { formatDateTimeWithSeconds } from '@shared/lib/format-date'
 
 type Props = {
   events: RunTimelineEvent[]
   emptyText?: string
-}
-
-function formatClock(iso: string): string {
-  try {
-    return new Intl.DateTimeFormat('ru-RU', {
-      day: 'numeric',
-      month: 'short',
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-    }).format(new Date(iso))
-  } catch {
-    return iso
-  }
 }
 
 export function RunTimelineReport({
@@ -54,7 +41,7 @@ export function RunTimelineReport({
             color="text.secondary"
             sx={{ flexShrink: 0 }}
           >
-            {formatClock(event.occurredAt)}
+            {formatDateTimeWithSeconds(event.occurredAt)}
           </Typography>
         </Stack>
       ))}

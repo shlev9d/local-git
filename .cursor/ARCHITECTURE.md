@@ -21,8 +21,8 @@ src/
   entities/                # excursion, place
   shared/api/supabase      # createClient (Auth / later DB)
   shared/config/theme      # MUI theme (palette, sizes, components)
-  shared/lib/              # compress-image, preload-images, excursion-images, device-id, hide-scrollbar, disable-page-zoom, history-overlay
-  shared/ui/               # form-input, form-select и другие переиспользуемые UI
+  shared/lib/              # compress-image, preload-images, excursion-images, device-id, hide-scrollbar, disable-page-zoom, history-overlay, format-date
+  shared/ui/               # form-input, form-select, page-shell, page-loading
 ```
 
 ## Каркас slice (эталон)
@@ -57,22 +57,25 @@ Aliases (как в Nemesis): только `@layer/*`.
 
 | Ответственность | Slice |
 |---|---|
-| CRUD + runs + reviews/visitors/stats + visitorUrl | `@entities/excursion` |
-| Типы/хелперы точки | `@entities/place` |
+| CRUD + runs + reviews/visitors/stats + visitorUrl | `@entities/excursion` (model: `excursions-api` / `runs-api` / `reviews-api`) |
+| Типы/хелперы точки + `usePlaceBrowser` | `@entities/place` |
 | Логин / сессия / RequireAuth | `@features/auth` |
 | Файл → PlaceImage | `@features/upload-image` |
 | Форма отзыва visitor | `@features/submit-review` |
-| Viewer / QR / timeline UI | `@widgets/*` |
+| Viewer / QR / timeline / SideMenu(+Layout, FAB-pr) | `@widgets/*` |
 | Экраны | `@pages/*` |
 | Router / ThemeProvider | `@app` |
 | MUI theme | `@shared/config/theme` |
 | Клиент Supabase | `@shared/api/supabase` |
 | Compress (WebP) | `@shared/lib/compress-image` |
 | Preload URL groups | `@shared/lib/preload-images` |
-| Warm фото экскурсии | `@entities/place/lib` (`warmExcursionImages`) |
+| Warm фото + browse точек | `@entities/place/lib` (`warmExcursionImages`, `usePlaceBrowser`) |
 | Storage cleanup | `@shared/lib/excursion-images` |
 | device_id (localStorage) | `@shared/lib/device-id` |
+| ru-форматтеры дат | `@shared/lib/format-date` |
 | FormLabel + OutlinedInput | `@shared/ui/form-input` |
 | FormLabel + Select | `@shared/ui/form-select` |
+| Каркас экрана 100dvh | `@shared/ui/page-shell` |
+| Центрированный лоадер | `@shared/ui/page-loading` |
 
 Не создавать feature-фасады над entity (pass-through). Не плодить пустые `api/` / `providers/` без реального клиента.

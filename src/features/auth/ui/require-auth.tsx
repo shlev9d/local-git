@@ -1,7 +1,6 @@
-import Box from '@mui/material/Box'
-import CircularProgress from '@mui/material/CircularProgress'
 import type { ReactNode } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
+import { PageLoading } from '@shared/ui/page-loading'
 import { useAuthSession } from '../model'
 
 type Props = {
@@ -13,17 +12,7 @@ export function RequireAuth({ children }: Props) {
   const { session, ready } = useAuthSession()
 
   if (!ready) {
-    return (
-      <Box
-        sx={{
-          minHeight: '40vh',
-          display: 'grid',
-          placeItems: 'center',
-        }}
-      >
-        <CircularProgress size={32} />
-      </Box>
-    )
+    return <PageLoading />
   }
 
   if (!session) {

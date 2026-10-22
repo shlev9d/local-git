@@ -1,13 +1,12 @@
 import Alert from '@mui/material/Alert'
-import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
-import CircularProgress from '@mui/material/CircularProgress'
 import Link from '@mui/material/Link'
 import Stack from '@mui/material/Stack'
 import TextField from '@mui/material/TextField'
 import { useState, type FormEvent } from 'react'
 import { Link as RouterLink, Navigate, useNavigate } from 'react-router-dom'
 import { AuthShell, signUpWithEmail, useAuthSession } from '@features/auth'
+import { PageLoading } from '@shared/ui/page-loading'
 
 export function RegisterPage() {
   const navigate = useNavigate()
@@ -19,11 +18,7 @@ export function RegisterPage() {
   const [pending, setPending] = useState(false)
 
   if (!ready) {
-    return (
-      <Box sx={{ minHeight: '40vh', display: 'grid', placeItems: 'center' }}>
-        <CircularProgress size={32} />
-      </Box>
-    )
+    return <PageLoading />
   }
 
   if (session) {

@@ -15,6 +15,7 @@ import Typography from '@mui/material/Typography'
 import { useState, type ReactNode } from 'react'
 import type { PlaceEntry } from '@entities/place/model'
 import { useHistoryOverlay } from '@shared/lib/history-overlay'
+import { SIDE_MENU_WIDTH_PX } from '../lib'
 
 type Props = {
   places: PlaceEntry[]
@@ -34,7 +35,7 @@ type Props = {
   onGalleryClick?: () => void
 }
 
-/** medium (40px) — удобнее на телефоне; guide-run считает отступ «Дальше» от 48px/FAB */
+/** medium (40px) + spacing 1 → слот 48px; см. `mobileFabClearancePr` */
 const fabSx = {
   bgcolor: 'primary.main',
   color: 'primary.contrastText',
@@ -223,8 +224,8 @@ export function SideMenu({
           position: 'sticky',
           top: 24,
           alignSelf: 'flex-start',
-          width: 280,
-          maxHeight: 'calc(100vh - 48px)',
+          width: SIDE_MENU_WIDTH_PX,
+          maxHeight: 'calc(100dvh - 48px)',
           border: '1px solid',
           borderColor: 'divider',
           borderRadius: 2,

@@ -9,8 +9,7 @@ import StopIcon from '@mui/icons-material/Stop'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
-import CircularProgress from '@mui/material/CircularProgress'
-import Container from '@mui/material/Container'
+import Chip from '@mui/material/Chip'
 import IconButton from '@mui/material/IconButton'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
@@ -26,21 +25,9 @@ import {
   type ExcursionRun,
 } from '@entities/excursion'
 import { signOut } from '@features/auth/model'
-import { Chip } from '@mui/material'
-
-function formatDateTime(iso: string): string {
-  try {
-    return new Intl.DateTimeFormat('ru-RU', {
-      day: 'numeric',
-      month: 'short',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    }).format(new Date(iso))
-  } catch {
-    return iso
-  }
-}
+import { formatDateTime } from '@shared/lib/format-date'
+import { PageLoading } from '@shared/ui/page-loading'
+import { PageShell } from '@shared/ui/page-shell'
 
 async function loadCabinetData(): Promise<{
   excursions: Excursion[]
@@ -140,43 +127,43 @@ export function CabinetListPage() {
   const visibleExcursions = liveRun ? excursions.filter(excursion => excursion.id === liveRun.excursionId) : excursions
 
   if (loading) {
-    return (
-      <Box sx={{ minHeight: '40vh', display: 'grid', placeItems: 'center' }}>
-        <CircularProgress size={32} />
-      </Box>
-    )
+    return <PageLoading />
   }
 
   return (
-    <Container maxWidth='md' sx={{ py: { xs: 3, md: 5 } }}>
-      <Stack
-        direction='row'
-        spacing={1}
-        sx={{
-          alignItems: 'flex-start',
-          justifyContent: 'space-between',
-        }}
-      >
-        <Typography variant='overline' color='secondary.main'>
-          Кабинет
-        </Typography>
-        <Stack direction='row' spacing={1}>
-          <Button variant='contained' startIcon={<AddIcon />} onClick={handleCreate}>
-            Создать экскурсию
-          </Button>
-          <IconButton aria-label='Выйти' onClick={() => void handleLogout()} sx={{ mt: 0.5 }}>
-            <LogoutIcon />
-          </IconButton>
-        </Stack>
-      </Stack>
-
-      {error ? (
-        <Alert severity='error' sx={{ mb: 2 }}>
-          {error}
-        </Alert>
-      ) : null}
-
-      <Stack spacing={1} sx={{ mt: 2 }}>
+    <PageShell
+      contentGap={2}
+      header={
+        <>
+          <Stack
+            direction='row'
+            spacing={1}
+            sx={{
+              alignItems: 'flex-start',
+              justifyContent: 'space-between',
+            }}
+          >
+            <Typography variant='overline' color='secondary.main'>
+              Кабинет
+            </Typography>
+            <Stack direction='row' spacing={1}>
+              <Button variant='contained' startIcon={<AddIcon />} onClick={handleCreate}>
+                Создать экскурсию
+              </Button>
+              <IconButton aria-label='Выйти' onClick={() => void handleLogout()} sx={{ mt: 0.5 }}>
+                <LogoutIcon />
+              </IconButton>
+            </Stack>
+          </Stack>
+          {error ? (
+            <Alert severity='error' sx={{ mt: 2 }}>
+              {error}
+            </Alert>
+          ) : null}
+        </>
+      }
+    >
+      <Stack spacing={1}>
         {visibleExcursions.map(excursion => {
           const isRunning = Boolean(liveRun && liveRun.excursionId === excursion.id)
 
@@ -300,6 +287,6 @@ export function CabinetListPage() {
           </Box>
         </Box>
       )}
-    </Container>
+    </PageShell>
   )
 }

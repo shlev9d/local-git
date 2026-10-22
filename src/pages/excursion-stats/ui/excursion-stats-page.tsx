@@ -3,8 +3,6 @@ import StarRoundedIcon from '@mui/icons-material/StarRounded'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
-import CircularProgress from '@mui/material/CircularProgress'
-import Container from '@mui/material/Container'
 import Divider from '@mui/material/Divider'
 import Rating from '@mui/material/Rating'
 import Stack from '@mui/material/Stack'
@@ -19,35 +17,10 @@ import {
   type ExcursionRunReport,
   type ExcursionStats,
 } from '@entities/excursion'
+import { formatDateTime, formatSessionTitle } from '@shared/lib/format-date'
+import { PageLoading } from '@shared/ui/page-loading'
+import { PageShell } from '@shared/ui/page-shell'
 import { RunTimelineReport } from '@widgets/run-timeline-report'
-
-function formatSessionTitle(startedAt: string): string {
-  try {
-    return new Intl.DateTimeFormat('ru-RU', {
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    }).format(new Date(startedAt))
-  } catch {
-    return startedAt
-  }
-}
-
-function formatReviewDate(iso: string): string {
-  try {
-    return new Intl.DateTimeFormat('ru-RU', {
-      day: 'numeric',
-      month: 'short',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    }).format(new Date(iso))
-  } catch {
-    return iso
-  }
-}
 
 function sessionDurationLabel(report: ExcursionRunReport): string {
   const start =
@@ -116,23 +89,19 @@ export function ExcursionStatsPage() {
   }, [id])
 
   if (loading) {
-    return (
-      <Box sx={{ minHeight: '40vh', display: 'grid', placeItems: 'center' }}>
-        <CircularProgress size={32} />
-      </Box>
-    )
+    return <PageLoading />
   }
 
   if (error || !excursion || !stats) {
     return (
-      <Container maxWidth="sm" sx={{ py: 8 }}>
+      <PageShell maxWidth="sm">
         <Alert severity="warning" sx={{ mb: 2 }}>
           {error ?? 'Экскурсия не найдена.'}
         </Alert>
         <Button component={RouterLink} to="/cabinet" startIcon={<ArrowBackIcon />}>
           В кабинет
         </Button>
-      </Container>
+      </PageShell>
     )
   }
 
@@ -140,30 +109,34 @@ export function ExcursionStatsPage() {
     stats.reports.find((item) => item.run.id === selectedRunId) ?? null
 
   return (
-    <Container maxWidth="md" sx={{ py: { xs: 3, md: 5 } }}>
-      <Button
-        component={RouterLink}
-        to="/cabinet"
-        startIcon={<ArrowBackIcon />}
-        sx={{ mb: 2 }}
-      >
-        В кабинет
-      </Button>
-
-      <Typography
-        variant="overline"
-        color="secondary.main"
-        sx={{ letterSpacing: '0.18em' }}
-      >
-        Статистика
-      </Typography>
-      <Typography variant="h3" component="h1" sx={{ mt: 0.5, mb: 1 }}>
-        {excursion.title || 'Без названия'}
-      </Typography>
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-        Посетители, отзывы и таймлайны завершённых запусков.
-      </Typography>
-
+    <PageShell
+      header={
+        <>
+          <Button
+            component={RouterLink}
+            to="/cabinet"
+            startIcon={<ArrowBackIcon />}
+            sx={{ mb: 2 }}
+          >
+            В кабинет
+          </Button>
+          <Typography
+            variant="overline"
+            color="secondary.main"
+            sx={{ letterSpacing: '0.18em' }}
+          >
+            Статистика
+          </Typography>
+          <Typography variant="h3" component="h1" sx={{ mt: 0.5, mb: 1 }}>
+            {excursion.title || 'Без названия'}
+          </Typography>
+          <Typography variant="body2" color="text.secondary">
+            Посетители, отзывы и таймлайны завершённых запусков.
+          </Typography>
+        </>
+      }
+      contentGap={3}
+    >
       <SummaryStrip stats={stats} />
 
       <Typography variant="h5" component="h2" sx={{ mt: 4, mb: 2 }}>
@@ -279,7 +252,7 @@ export function ExcursionStatsPage() {
           </Box>
         </Box>
       )}
-    </Container>
+    </PageShell>
   )
 }
 
@@ -372,7 +345,7 @@ function ReviewCard({ review }: { review: ExcursionReview }) {
           {review.rating.toFixed(1)}
         </Typography>
         <Typography variant="caption" color="text.secondary" sx={{ ml: 'auto' }}>
-          {formatReviewDate(review.createdAt)}
+          {formatDateTime(review.createdAt)}
         </Typography>
       </Stack>
       {review.comment ? (

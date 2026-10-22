@@ -10,3 +10,4 @@ export {
   placeAnchorId,
   warmExcursionImages,
 } from './places'
+export { usePlaceBrowser } from './use-place-browser'

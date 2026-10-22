@@ -2,8 +2,6 @@ import RateReviewOutlinedIcon from '@mui/icons-material/RateReviewOutlined'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
-import CircularProgress from '@mui/material/CircularProgress'
-import Container from '@mui/material/Container'
 import Dialog from '@mui/material/Dialog'
 import DialogContent from '@mui/material/DialogContent'
 import DialogTitle from '@mui/material/DialogTitle'
@@ -23,6 +21,8 @@ import {
 import { getSortedPlaces, warmExcursionImages } from '@entities/place/lib'
 import { readReviewUiState, ReviewForm, writeReviewUiState } from '@features/submit-review'
 import { useHistoryOverlay } from '@shared/lib/history-overlay'
+import { PageLoading } from '@shared/ui/page-loading'
+import { PageShell } from '@shared/ui/page-shell'
 import { ExcursionViewer } from '@widgets/excursion-viewer'
 
 export function VisitorPage() {
@@ -151,22 +151,7 @@ export function VisitorPage() {
   }, [run, now])
 
   if (loading) {
-    return (
-      <Box
-        sx={{
-          minHeight: '40vh',
-          display: 'grid',
-          placeItems: 'center',
-          gap: 1.5,
-          px: 2,
-        }}
-      >
-        <CircularProgress size={32} />
-        <Typography variant="body2" color="text.secondary" textAlign="center">
-          Загрузка экскурсии…
-        </Typography>
-      </Box>
-    )
+    return <PageLoading label="Загрузка экскурсии…" />
   }
 
   if (!runId || !excursion || !run || !isRunReviewable(run, now)) {
@@ -188,7 +173,7 @@ export function VisitorPage() {
 
   if (!live) {
     return (
-      <Container maxWidth="sm" sx={{ py: { xs: 4, md: 8 } }}>
+      <PageShell maxWidth="sm">
         <Typography
           variant="overline"
           color="secondary.main"
@@ -230,7 +215,7 @@ export function VisitorPage() {
             />
           </>
         )}
-      </Container>
+      </PageShell>
     )
   }
 
@@ -285,13 +270,13 @@ function Unavailable({
   message: string
 }) {
   return (
-    <Container maxWidth="sm" sx={{ py: 8 }}>
+    <PageShell maxWidth="sm">
       {title ? (
         <Typography variant="h5" component="h1" sx={{ mb: 2 }}>
           {title}
         </Typography>
       ) : null}
       <Alert severity="info">{message}</Alert>
-    </Container>
+    </PageShell>
   )
 }
