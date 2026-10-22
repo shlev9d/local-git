@@ -20,7 +20,7 @@ import {
   type Excursion,
   type ExcursionRun,
 } from '@entities/excursion'
-import { getSortedPlaces } from '@entities/place/lib'
+import { getSortedPlaces, warmExcursionImages } from '@entities/place/lib'
 import { readReviewUiState, ReviewForm, writeReviewUiState } from '@features/submit-review'
 import { useHistoryOverlay } from '@shared/lib/history-overlay'
 import { ExcursionViewer } from '@widgets/excursion-viewer'
@@ -48,6 +48,7 @@ export function VisitorPage() {
 
     let cancelled = false
     let unsubscribe = () => {}
+    const abortWarm = new AbortController()
 
     void (async () => {
       setLoading(true)
@@ -70,13 +71,25 @@ export function VisitorPage() {
         setExcursion(session.excursion)
         setRun(session.run)
         setNow(Date.now())
-        setLoading(false)
 
         if (session.live) {
+          const places = getSortedPlaces(session.excursion.places)
+          const priorityId =
+            session.run.currentPlaceId &&
+            places.some((entry) => entry.id === session.run.currentPlaceId)
+              ? session.run.currentPlaceId
+              : (places[0]?.id ?? null)
+          await warmExcursionImages(places, priorityId, {
+            signal: abortWarm.signal,
+          })
+          if (cancelled) return
+
           void touchRunVisitor(runId).catch(() => {
             // учёт посетителей не должен ломать просмотр
           })
         }
+
+        setLoading(false)
 
         unsubscribe = subscribeRun(runId, (next) => {
           if (cancelled) return
@@ -105,6 +118,7 @@ export function VisitorPage() {
 
     return () => {
       cancelled = true
+      abortWarm.abort()
       unsubscribe()
     }
   }, [runId])
@@ -138,8 +152,19 @@ export function VisitorPage() {
 
   if (loading) {
     return (
-      <Box sx={{ minHeight: '40vh', display: 'grid', placeItems: 'center' }}>
+      <Box
+        sx={{
+          minHeight: '40vh',
+          display: 'grid',
+          placeItems: 'center',
+          gap: 1.5,
+          px: 2,
+        }}
+      >
         <CircularProgress size={32} />
+        <Typography variant="body2" color="text.secondary" textAlign="center">
+          Загрузка экскурсии…
+        </Typography>
       </Box>
     )
   }

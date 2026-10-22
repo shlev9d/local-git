@@ -1,5 +1,5 @@
 import type { PlaceImage } from '@entities/place/model'
-import type { Excursion } from '@entities/excursion/model'
+import { REVIEW_WINDOW_MS, type Excursion } from '@entities/excursion/model'
 import {
   compressImageToDataUrl,
   isDataUrl,
@@ -7,6 +7,22 @@ import {
 import { EXCURSION_IMAGES_BUCKET } from '@shared/lib/excursion-images'
 import { supabase } from '@shared/api/supabase'
 import { getSortedPlaces } from '@entities/place/lib'
+
+/** Пол / потолок TTL картинок в браузере */
+const MIN_IMAGE_CACHE_SEC = 30 * 60
+const MAX_IMAGE_CACHE_SEC = 3 * 60 * 60
+const IMAGE_CACHE_BUFFER_SEC = 5 * 60
+
+/**
+ * Cache-Control max-age: длительность экскурсии + окно отзыва + запас.
+ * В пределах 30 мин … 3 ч.
+ */
+export function imageCacheControlSeconds(durationMinutes: number): number {
+  const durationSec = Math.max(1, Math.round(durationMinutes)) * 60
+  const reviewSec = Math.floor(REVIEW_WINDOW_MS / 1000)
+  const raw = durationSec + reviewSec + IMAGE_CACHE_BUFFER_SEC
+  return Math.min(MAX_IMAGE_CACHE_SEC, Math.max(MIN_IMAGE_CACHE_SEC, raw))
+}
 
 export function titleFromFileName(name: string): string {
   return name.replace(/\.[^.]+$/, '').trim() || 'Фото'
@@ -50,6 +66,7 @@ async function uploadDataUrl(
   dataUrl: string,
   excursionId: string,
   userId: string,
+  cacheControlSec: number,
 ): Promise<string> {
   const response = await fetch(dataUrl)
   const blob = await response.blob()
@@ -61,6 +78,7 @@ async function uploadDataUrl(
     .from(EXCURSION_IMAGES_BUCKET)
     .upload(objectPath, blob, {
       contentType,
+      cacheControl: String(cacheControlSec),
       upsert: false,
     })
 
@@ -84,6 +102,7 @@ export async function commitPendingImages(
 ): Promise<Excursion> {
   const userId = await requireUserId()
   const nextPlaces = { ...excursion.places }
+  const cacheControlSec = imageCacheControlSeconds(excursion.durationMinutes)
 
   for (const { id: placeId, place } of getSortedPlaces(excursion.places)) {
     let changed = false
@@ -94,7 +113,12 @@ export async function commitPendingImages(
         images.push(image)
         continue
       }
-      const publicUrl = await uploadDataUrl(image.link, excursion.id, userId)
+      const publicUrl = await uploadDataUrl(
+        image.link,
+        excursion.id,
+        userId,
+        cacheControlSec,
+      )
       images.push({ ...image, link: publicUrl })
       changed = true
     }

@@ -19,7 +19,7 @@ import {
   type ExcursionRun,
   type RunTimelineEvent,
 } from '@entities/excursion'
-import { getSortedPlaces } from '@entities/place/lib'
+import { getSortedPlaces, warmExcursionImages } from '@entities/place/lib'
 import { hideScrollbarSx } from '@shared/lib/hide-scrollbar'
 import { ImageViewer } from '@widgets/place-section'
 import { QrFullscreenDialog } from '@widgets/run-qr-panel'
@@ -91,6 +91,7 @@ export function GuideRunPage() {
 
     let cancelled = false
     let unsubscribe = () => {}
+    const abortWarm = new AbortController()
 
     void (async () => {
       setLoading(true)
@@ -117,6 +118,11 @@ export function GuideRunPage() {
           ''
         setActiveId(startId)
         lastLoggedPlaceIdRef.current = startId
+
+        await warmExcursionImages(sorted, startId || null, {
+          signal: abortWarm.signal,
+        })
+        if (cancelled) return
         setLoading(false)
 
         unsubscribe = subscribeRun(runId, next => {
@@ -140,6 +146,7 @@ export function GuideRunPage() {
 
     return () => {
       cancelled = true
+      abortWarm.abort()
       unsubscribe()
     }
     // report в subscribe намеренно не в deps — только флаг при стопе
@@ -163,6 +170,21 @@ export function GuideRunPage() {
   useEffect(() => {
     setGalleryIndex(null)
   }, [activeId])
+
+  const placesWarmKey = places
+    .map((entry) => `${entry.id}:${entry.place.images.map((image) => image.link).join(',')}`)
+    .join('|')
+
+  useEffect(() => {
+    if (!activeId || places.length === 0 || report) return
+    const abort = new AbortController()
+    void warmExcursionImages(places, activeId, {
+      timeoutMs: 0,
+      signal: abort.signal,
+    })
+    return () => abort.abort()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeId, placesWarmKey, report])
 
   /** Меню — только просмотр подсказок, маяк группы не двигаем. */
   function browsePlace(placeId: string) {
@@ -215,8 +237,19 @@ export function GuideRunPage() {
 
   if (loading) {
     return (
-      <Box sx={{ minHeight: '40vh', display: 'grid', placeItems: 'center' }}>
+      <Box
+        sx={{
+          minHeight: '40vh',
+          display: 'grid',
+          placeItems: 'center',
+          gap: 1.5,
+          px: 2,
+        }}
+      >
         <CircularProgress size={32} />
+        <Typography variant='body2' color='text.secondary' textAlign='center'>
+          Загрузка экскурсии…
+        </Typography>
       </Box>
     )
   }

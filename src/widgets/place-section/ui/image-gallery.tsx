@@ -22,7 +22,8 @@ export function ImageGallery({ images }: Props) {
               component="img"
               src={assetUrl(image.link)}
               alt={image.title}
-              loading="lazy"
+              loading={index === 0 ? 'eager' : 'lazy'}
+              {...(index === 0 ? { fetchPriority: 'high' as const } : {})}
               onClick={() => setActiveIndex(index)}
               role="button"
               tabIndex={0}

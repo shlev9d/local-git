@@ -21,7 +21,7 @@ src/
   entities/                # excursion, place
   shared/api/supabase      # createClient (Auth / later DB)
   shared/config/theme      # MUI theme (palette, sizes, components)
-  shared/lib/              # compress-image, excursion-images, device-id, hide-scrollbar, disable-page-zoom, history-overlay
+  shared/lib/              # compress-image, preload-images, excursion-images, device-id, hide-scrollbar, disable-page-zoom, history-overlay
   shared/ui/               # form-input, form-select и другие переиспользуемые UI
 ```
 
@@ -67,7 +67,9 @@ Aliases (как в Nemesis): только `@layer/*`.
 | Router / ThemeProvider | `@app` |
 | MUI theme | `@shared/config/theme` |
 | Клиент Supabase | `@shared/api/supabase` |
-| Compress | `@shared/lib/compress-image` |
+| Compress (WebP) | `@shared/lib/compress-image` |
+| Preload URL groups | `@shared/lib/preload-images` |
+| Warm фото экскурсии | `@entities/place/lib` (`warmExcursionImages`) |
 | Storage cleanup | `@shared/lib/excursion-images` |
 | device_id (localStorage) | `@shared/lib/device-id` |
 | FormLabel + OutlinedInput | `@shared/ui/form-input` |

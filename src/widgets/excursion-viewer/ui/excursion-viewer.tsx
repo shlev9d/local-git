@@ -4,7 +4,7 @@ import Container from '@mui/material/Container'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { isExternalUrl } from '@entities/place/lib'
+import { isExternalUrl, warmExcursionImages } from '@entities/place/lib'
 import type { PlaceEntry } from '@entities/place/model'
 import { hideScrollbarSx } from '@shared/lib/hide-scrollbar'
 import { PlaceSection } from '@widgets/place-section'
@@ -38,6 +38,23 @@ export function ExcursionViewer({ places, routeMapUrl, menuFooter, currentPlaceI
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' })
   }, [activeId])
+
+  const placesWarmKey = places
+    .map((entry) => `${entry.id}:${entry.place.images.map((image) => image.link).join(',')}`)
+    .join('|')
+
+  /** При смене точки догреваем её фото (+ дальше по маршруту) из кэша/сети. */
+  useEffect(() => {
+    if (!activeId || places.length === 0) return
+    const abort = new AbortController()
+    void warmExcursionImages(places, activeId, {
+      timeoutMs: 0,
+      signal: abort.signal,
+    })
+    return () => abort.abort()
+    // places берём актуальные при смене activeId / набора URL
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeId, placesWarmKey])
 
   const activeIndex = places.findIndex(entry => entry.id === activeId)
   const active = activeIndex >= 0 ? places[activeIndex] : (places[0] ?? null)

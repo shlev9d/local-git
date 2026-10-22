@@ -13,7 +13,7 @@
 - **Бэкенд:** Supabase project `local-gid`
 - **Источник данных:** Postgres — `excursions` → `places` → `place_images` / `place_links`; без авто-seed
 - **Публичный запуск:** `excursion_runs` — уникальная ссылка `/e/{runId}` на каждый «Запустить»
-- **Медиа:** в редакторе фото — data URL до «Сохранить»; затем upload в bucket `excursion-images`; в БД — публичный URL; лишнее чистится при save/удалении
+- **Медиа:** в редакторе фото — data URL до «Сохранить»; затем upload в bucket `excursion-images` (WebP, max ~1080px); `cacheControl` = длительность экскурсии + 10 мин отзыва + 5 мин запас (clamp 30 мин…3 ч); в БД — публичный URL; лишнее чистится при save/удалении. На visitor/guide: лоадер «Загрузка экскурсии…» ждёт JSON + фото текущей точки, остальные греются в фоне (`warmExcursionImages`)
 
 Два контура в одном SPA:
 - `/` → `/auth/login`; также `/auth/register`, `/auth/forgot-password`, `/auth/reset-password`
@@ -71,7 +71,7 @@ src/
   entities/            # excursion, place
   shared/api/supabase  # единый клиент
   shared/config/theme  # MUI theme (palette / sizes / components)
-  shared/lib/          # compress-image, excursion-images, device-id, hide-scrollbar, disable-page-zoom, history-overlay
+  shared/lib/          # compress-image, preload-images, excursion-images, device-id, hide-scrollbar, disable-page-zoom, history-overlay
   shared/ui/           # form-input, form-select
 public/                # favicon
 supabase/migrations/   # 001…010 (+ one active run per owner)
@@ -184,7 +184,7 @@ type Place = {
 1. Закоммитить / задеплоить текущие правки visitor-гид UX + отзыв после reload  
 2. Ручной прогон: запуск → visitor → смена точки → стоп → отзыв → reload  
 3. UI кабинета  
-4. Улучшение загрузки картинок  
+4. Улучшение загрузки картинок — ✅ сжатие + warm/preload (старые фото в Storage без пересохранения остаются прежними)  
 5. По необходимости: автотесты / Error Boundary / надёжнее Save  
 
 ### Старые пункты бэклога (для истории)
@@ -192,7 +192,7 @@ type Place = {
 - UI + шрифт — ⏳ кабинет ещё; остальное в основном ✅  
 - Картинки зум + свайп — ✅; режим планшета гида — ✅  
 - Маяк visitor — ✅  
-- Лёгкие картинки — ⏳ сжатие есть; вес/лоадер ещё  
+- Лёгкие картинки — ✅ WebP ~1080 / quality 0.68 + фоновый warm  
 - Планшет гида — ❌
 
 ## Правила агента и архитектура (нужное)
@@ -218,6 +218,14 @@ type Place = {
 ### 2026-10-22 — Stay-in-app на пустом «назад»
 
 - `enableStayInApp` из App: стартовый `pushState` + при popstate без оверлеев снова push — не уходим на referrer.
+
+### 2026-10-22 — Быстрее фото: сжатие + фоновый warm
+
+- Upload: max сторона **1080**, WebP/JPEG quality **0.68**; `cacheControl` от `durationMinutes` (+ отзыв 10 мин + 5 мин, clamp 30 мин…3 ч) — `imageCacheControlSeconds`.
+- `@shared/lib/preload-images` + `warmExcursionImages` в `@entities/place/lib`: ждём фото приоритетной точки (timeout 8 с), остальное — фон по маршруту.
+- Visitor / guide-run: лоадер «Загрузка экскурсии…» (JSON + warm фото текущей точки); при смене точки — догрев.
+- Галерея: первое фото `eager` + `fetchPriority=high`.
+- Уже залитые в Storage файлы не пережимаются сами — только новые save.
 
 ### 2026-10-22 — History-overlay: RR-safe + стек глубины 1
 

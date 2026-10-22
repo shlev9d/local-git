@@ -1,7 +1,7 @@
-/** Максимальная сторона превью/фото перед загрузкой в Storage */
-const MAX_EDGE = 1280
-const JPEG_QUALITY = 0.72
-const WEBP_QUALITY = 0.75
+/** Максимальная сторона перед upload в Storage (телефон / планшет гида) */
+const MAX_EDGE = 1080
+const JPEG_QUALITY = 0.68
+const WEBP_QUALITY = 0.68
 
 function loadImage(file: File): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
