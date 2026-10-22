@@ -22,6 +22,7 @@ import {
 } from '@entities/excursion'
 import { getSortedPlaces } from '@entities/place/lib'
 import { readReviewUiState, ReviewForm, writeReviewUiState } from '@features/submit-review'
+import { useHistoryOverlay } from '@shared/lib/history-overlay'
 import { ExcursionViewer } from '@widgets/excursion-viewer'
 
 export function VisitorPage() {
@@ -35,6 +36,8 @@ export function VisitorPage() {
   const [reviewDismissed, setReviewDismissed] = useState(false)
   /** Тик часов: перерисовка в момент endsAt и конца окна отзыва. */
   const [now, setNow] = useState(() => Date.now())
+
+  useHistoryOverlay(reviewOpen, () => setReviewOpen(false))
 
   useEffect(() => {
     if (!runId) {

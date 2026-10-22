@@ -4,6 +4,7 @@ import Dialog from '@mui/material/Dialog'
 import IconButton from '@mui/material/IconButton'
 import Typography from '@mui/material/Typography'
 import { QRCodeSVG } from 'qrcode.react'
+import { useHistoryOverlay } from '@shared/lib/history-overlay'
 
 type Props = {
   open: boolean
@@ -12,6 +13,8 @@ type Props = {
 }
 
 export function QrFullscreenDialog({ open, url, onClose }: Props) {
+  useHistoryOverlay(open, onClose)
+
   return (
     <Dialog
       open={open}

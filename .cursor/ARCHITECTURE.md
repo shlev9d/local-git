@@ -21,7 +21,7 @@ src/
   entities/                # excursion, place
   shared/api/supabase      # createClient (Auth / later DB)
   shared/config/theme      # MUI theme (palette, sizes, components)
-  shared/lib/              # compress-image, excursion-images, device-id, hide-scrollbar
+  shared/lib/              # compress-image, excursion-images, device-id, hide-scrollbar, disable-page-zoom, history-overlay
   shared/ui/               # form-input, form-select и другие переиспользуемые UI
 ```
 

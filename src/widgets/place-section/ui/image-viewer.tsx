@@ -19,6 +19,7 @@ import {
 } from 'react'
 import { assetUrl } from '@entities/place/lib'
 import type { PlaceImage } from '@entities/place/model'
+import { useHistoryOverlay } from '@shared/lib/history-overlay'
 
 type Props = {
   image: PlaceImage | null
@@ -92,6 +93,7 @@ function clampOffsetToBounds(
 
 export function ImageViewer({ image, onClose }: Props) {
   const open = Boolean(image)
+  useHistoryOverlay(open, onClose)
   const [scale, setScale] = useState(1)
   const [rotation, setRotation] = useState(0)
   const [offset, setOffset] = useState<Point>({ x: 0, y: 0 })

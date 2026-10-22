@@ -71,7 +71,7 @@ src/
   entities/            # excursion, place
   shared/api/supabase  # единый клиент
   shared/config/theme  # MUI theme (palette / sizes / components)
-  shared/lib/          # compress-image, excursion-images, device-id, hide-scrollbar
+  shared/lib/          # compress-image, excursion-images, device-id, hide-scrollbar, disable-page-zoom, history-overlay
   shared/ui/           # form-input, form-select
 public/                # favicon
 supabase/migrations/   # 001…010 (+ one active run per owner)
@@ -121,6 +121,9 @@ type Place = {
 - `PlaceSection` — только контент точки (фото, описание, ссылки); заголовок «Точка N - …» рисует viewer/гид снаружи.
 - Пустые `images` / `links` и `description: null` не показывать.
 - Клик по фото → fullscreen viewer (pinch двумя пальцами, zoom колёсиком/кнопками, rotate 90°, pan при zoom > 1); зум только картинки, не страницы.
+- Системный pinch/double-tap zoom страницы отключён (viewport + touch-action + Safari gesture*); осознанный trade-off a11y ради UX на телефоне; зум контента — в ImageViewer.
+- `overscrollBehavior: none` на body — меньше rubber-band / pull-to-refresh на visitor/гид.
+- Оверлеи (фото, mobile-меню, QR, диалог отзыва) → `useHistoryOverlay` (merge `history.state` RR); «назад» закрывает верхний слой. Перед QR/отзывом mobile-меню закрывается (стек глубины 1). Unmount без `history.back()` — не откатываем navigate.
 - `place.link` с `http(s)` открывается как есть; иначе fallback на Google Maps search (в данных обычно Яндекс URL).
 - Шрифт: один — Inter (текст и заголовки).
 - Тема: холодный сине-серый + тёплый вторичный акцент; без «AI-фиолетового».
@@ -206,6 +209,26 @@ type Place = {
 | `entities/*/README.md`, `features/auth/README.md` | примеры slice-доки |
 
 ## История изменений
+
+### 2026-10-22 — History-overlay: RR-safe + стек глубины 1
+
+- `pushState` мержит `history.state` (idx/key/usr React Router); unmount только снимает со JS-стека.
+- popstate при пустом стеке — no-op (orphan после unmount).
+- Отложенный push, если в том же тике был UI-close (`ignorePop` + меню → отзыв/QR).
+- SideMenu: перед QR и кликом footer (отзыв) закрывает Drawer.
+- A11y зума / overscroll — сознательно (см. UI/UX).
+
+### 2026-10-22 — Свайп/назад закрывает оверлеи
+
+- `@shared/lib/history-overlay` — стек + `pushState`; popstate → `onClose` верхнего слоя.
+- Подключено: ImageViewer, SideMenu Drawer, QrFullscreenDialog, диалог отзыва на visitor.
+
+### 2026-10-22 — Без зума страницы (только фото)
+
+- Viewport: `maximum-scale=1`, `user-scalable=no`; `touch-action: manipulation` на html/body; `overscrollBehavior: none`.
+- Safari: `gesturestart/change/end` → `preventDefault` (`@shared/lib/disable-page-zoom`).
+- Pinch/zoom по-прежнему только в fullscreen ImageViewer (`touchAction: none` + свой жест).
+- A11y: системный зум UI отключён сознательно (мобильный сценарий экскурсии).
 
 ### 2026-10-21 — Pinch-zoom в ImageViewer
 

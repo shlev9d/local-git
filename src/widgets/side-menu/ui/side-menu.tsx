@@ -13,6 +13,7 @@ import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import { useState, type ReactNode } from 'react'
 import type { PlaceEntry } from '@entities/place/model'
+import { useHistoryOverlay } from '@shared/lib/history-overlay'
 
 type Props = {
   places: PlaceEntry[]
@@ -169,17 +170,28 @@ export function SideMenu({
   onQrClick,
 }: Props) {
   const [mobileOpen, setMobileOpen] = useState(false)
+  useHistoryOverlay(mobileOpen, () => setMobileOpen(false))
+
+  const closeMenu = () => setMobileOpen(false)
+
+  /** Сначала закрыть Drawer — в history не копим меню+QR/отзыв. */
+  const openQr = () => {
+    closeMenu()
+    onQrClick?.()
+  }
 
   const desktopFooter = (
     <>
       {onQrClick ? (
-        <Button variant="contained" startIcon={<QrCode2Icon />} fullWidth onClick={onQrClick}>
+        <Button variant="contained" startIcon={<QrCode2Icon />} fullWidth onClick={openQr}>
           QR посетителям
         </Button>
       ) : null}
       {footer}
     </>
   )
+
+  const mobileFooter = footer ? <Box onClick={closeMenu}>{footer}</Box> : null
 
   return (
     <>
@@ -235,7 +247,7 @@ export function SideMenu({
           </IconButton>
         ) : null}
         {onQrClick ? (
-          <IconButton onClick={onQrClick} aria-label="QR посетителям" sx={fabSx}>
+          <IconButton onClick={openQr} aria-label="QR посетителям" sx={fabSx}>
             <QrCode2Icon />
           </IconButton>
         ) : null}
@@ -247,7 +259,7 @@ export function SideMenu({
       <Drawer
         anchor="right"
         open={mobileOpen}
-        onClose={() => setMobileOpen(false)}
+        onClose={closeMenu}
         slotProps={{ paper: { sx: { width: 300 } } }}
       >
         <MenuContent
@@ -258,8 +270,8 @@ export function SideMenu({
           routeMapUrl={routeMapUrl}
           mapHref={mapHref}
           mapLabel={mapLabel}
-          footer={footer}
-          onNavigate={() => setMobileOpen(false)}
+          footer={mobileFooter}
+          onNavigate={closeMenu}
         />
       </Drawer>
     </>
