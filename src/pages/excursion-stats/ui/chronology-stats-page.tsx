@@ -44,11 +44,11 @@ export function ChronologyStatsPage() {
   return (
     <PageShell
       header={
-        <Stack spacing={1} direction='row'>
-          <Button component={RouterLink} to={backTo} sx={{ alignSelf: 'flex-start' }} variant='outlined'>
+        <Stack spacing={1} direction='row' sx={{ minWidth: 0, alignItems: 'center' }}>
+          <Button component={RouterLink} to={backTo} sx={{ flexShrink: 0 }} variant='outlined'>
             <ArrowBackIcon />
           </Button>
-          <Typography variant='overline' color='secondary.main' component='h1'>
+          <Typography variant='overline' color='secondary.main' component='h1' noWrap sx={{ minWidth: 0 }}>
             Хронология — {excursion.title || 'Без названия'}
           </Typography>
         </Stack>
@@ -77,20 +77,29 @@ function PlaceStatRow({ index, stat }: { index: number; stat: PlaceDwellStat }) 
         borderRadius: 1,
         display: 'flex',
         justifyContent: 'space-between',
+        alignItems: { xs: 'stretch', sm: 'center' },
         flexDirection: { xs: 'column', sm: 'row' },
+        gap: 0.5,
         bgcolor: 'background.paper',
         px: 1.5,
+        minWidth: 0,
+        overflow: 'hidden',
       }}
     >
-      <Typography variant='subtitle2' sx={{ fontWeight: 600 }}>
+      <Typography variant='subtitle2' noWrap sx={{ minWidth: 0, fontWeight: 600, flex: 1 }}>
         {index}. {stat.title}
       </Typography>
       {stat.samples === 0 ? (
-        <Typography variant='body2' color='text.secondary'>
+        <Typography variant='body2' color='text.secondary' sx={{ flexShrink: 0 }}>
           Нет данных по запускам
         </Typography>
       ) : (
-        <Stack direction='row' spacing={1} useFlexGap sx={{ flexWrap: 'wrap', color: 'text.secondary' }}>
+        <Stack
+          direction='row'
+          spacing={1}
+          useFlexGap
+          sx={{ flexWrap: 'wrap', color: 'text.secondary', flexShrink: 0 }}
+        >
           <Typography variant='caption' color='inherit'>
             {stat.samples} записей ·
           </Typography>

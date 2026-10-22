@@ -193,7 +193,7 @@ export function VisitorPage() {
         >
           Экскурсия завершена
         </Typography>
-        <Typography variant="h4" component="h1" sx={{ mt: 0.5, mb: 1 }}>
+        <Typography variant="h4" component="h1" noWrap sx={{ mt: 0.5, mb: 1 }}>
           {excursion.title || 'Без названия'}
         </Typography>
 

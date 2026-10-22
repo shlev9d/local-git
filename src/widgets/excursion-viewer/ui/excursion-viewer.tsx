@@ -57,6 +57,7 @@ export function ExcursionViewer({ places, routeMapUrl, menuFooter, currentPlaceI
             variant="overline"
             color="secondary.main"
             id={`place-title-${active.id}`}
+            noWrap
             sx={{ letterSpacing: '0.12em', pb: 1, display: 'block' }}
           >
             Точка {placeNumber} - {active.place.title || 'Точка'}

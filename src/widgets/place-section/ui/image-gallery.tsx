@@ -51,6 +51,7 @@ export function ImageGallery({ images }: Props) {
               component="figcaption"
               variant="body2"
               color="text.secondary"
+              noWrap
               sx={{ mt: 1, px: 0.5 }}
             >
               {image.title}

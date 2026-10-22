@@ -56,11 +56,7 @@ export function RunTimelineReport({ events, emptyText = 'Нет событий �
               minWidth: 0,
             }}
           >
-            <Typography
-              variant='body1'
-              noWrap
-              sx={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}
-            >
+            <Typography variant='body1' noWrap sx={{ minWidth: 0, flex: 1 }}>
               {formatTimelineLabel(event)}
             </Typography>
             <Typography variant='body2' color='text.secondary' sx={{ flexShrink: 0 }}>

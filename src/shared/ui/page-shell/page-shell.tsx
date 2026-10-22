@@ -44,7 +44,7 @@ export function PageShell({
         boxSizing: 'border-box',
       }}
     >
-      {header ? <Box sx={{ flexShrink: 0 }}>{header}</Box> : null}
+      {header ? <Box sx={{ flexShrink: 0, minWidth: 0 }}>{header}</Box> : null}
 
       <Box
         ref={contentRef}

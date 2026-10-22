@@ -114,12 +114,14 @@ function MenuContent({
                   primary: {
                     variant: 'body2',
                     noWrap: true,
+                    sx: { minWidth: 0 },
                   },
                   secondary: {
                     variant: 'caption',
                     sx: { color: 'secondary.main' },
                   },
                 }}
+                sx={{ minWidth: 0 }}
               />
               {showFocusMark ? (
                 <PlaceOutlinedIcon

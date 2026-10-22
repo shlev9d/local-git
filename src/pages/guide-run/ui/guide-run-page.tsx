@@ -216,7 +216,7 @@ export function GuideRunPage() {
         <Typography variant='overline' color='secondary.main' sx={{ letterSpacing: '0.18em' }}>
           Отчёт по времени
         </Typography>
-        <Typography variant='h4' component='h1' sx={{ mt: 0.5, mb: 1 }}>
+        <Typography variant='h4' component='h1' noWrap sx={{ mt: 0.5, mb: 1 }}>
           {excursion?.title || 'Экскурсия'}
         </Typography>
         <Typography variant='body2' color='text.secondary' sx={{ mb: 3 }}>
@@ -271,13 +271,14 @@ export function GuideRunPage() {
               sx={{
                 alignItems: 'center',
                 justifyContent: 'space-between',
+                minWidth: 0,
               }}
             >
-              <Stack direction='row' spacing={1}>
-                <IconButton component={RouterLink} to='/cabinet' sx={{ alignSelf: 'flex-start' }}>
+              <Stack direction='row' spacing={1} sx={{ minWidth: 0, alignItems: 'center', flex: 1 }}>
+                <IconButton component={RouterLink} to='/cabinet' sx={{ flexShrink: 0 }}>
                   <ArrowBackIcon />
                 </IconButton>
-                <Typography variant='overline' color='secondary.main'>
+                <Typography variant='overline' color='secondary.main' noWrap sx={{ minWidth: 0 }}>
                   {excursion.title || 'Без названия'}
                 </Typography>
               </Stack>
@@ -286,6 +287,7 @@ export function GuideRunPage() {
                 color='inherit'
                 disabled={stopping || logging}
                 onClick={() => void handleStop()}
+                sx={{ flexShrink: 0 }}
               >
                 {stopping ? 'Остановка…' : 'Остановить'}
               </Button>
@@ -369,7 +371,12 @@ export function GuideRunPage() {
         >
           {active ? (
             <Box component='main'>
-              <Typography variant='overline' color='secondary.main' sx={{ letterSpacing: '0.12em' }}>
+              <Typography
+                variant='overline'
+                color='secondary.main'
+                noWrap
+                sx={{ letterSpacing: '0.12em' }}
+              >
                 Точка {activeIndex >= 0 ? activeIndex + 1 : 1} - {active.place.title || 'Точка'}
               </Typography>
 

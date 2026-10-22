@@ -99,7 +99,7 @@ export function PlaceEditorAccordion({
                     },
                   }}
                 >
-                  <Typography sx={{ flex: 1, minWidth: 0 }} noWrap>
+                  <Typography noWrap sx={{ flex: 1, minWidth: 0 }}>
                     {placeTitle}
                   </Typography>
                   <FormSelect
@@ -327,7 +327,7 @@ export function PlaceEditorAccordion({
                                 py: 0.5,
                               }}
                             >
-                              <Typography sx={{ flex: 1, minWidth: 0 }} noWrap>
+                              <Typography noWrap sx={{ flex: 1, minWidth: 0 }}>
                                 {displayTitle}
                               </Typography>
                               <IconButton

@@ -145,11 +145,11 @@ export function ExcursionStatsPage() {
   return (
     <PageShell
       header={
-        <Stack spacing={1} direction='row'>
-          <Button component={RouterLink} to='/cabinet' sx={{ alignSelf: 'flex-start' }} variant='outlined'>
+        <Stack spacing={1} direction='row' sx={{ minWidth: 0, alignItems: 'center' }}>
+          <Button component={RouterLink} to='/cabinet' sx={{ flexShrink: 0 }} variant='outlined'>
             <ArrowBackIcon />
           </Button>
-          <Typography variant='overline' color='secondary.main' component='h1'>
+          <Typography variant='overline' color='secondary.main' component='h1' noWrap sx={{ minWidth: 0 }}>
             Статистика — {excursion.title || 'Без названия'}
           </Typography>
         </Stack>
@@ -212,10 +212,7 @@ export function ExcursionStatsPage() {
                       '&:hover': { bgcolor: 'action.hover' },
                     }}
                   >
-                    <Typography
-                      variant='subtitle2'
-                      sx={{ fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}
-                    >
+                    <Typography variant='subtitle2' noWrap sx={{ minWidth: 0, fontWeight: 600, flex: 1 }}>
                       {formatDateTimeRange(start, end)}
                     </Typography>
                     <Stack

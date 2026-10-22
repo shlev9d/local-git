@@ -17,7 +17,7 @@ export function UsefulLinks({ links }: Props) {
       </Typography>
       <Stack component="ul" spacing={0.75} sx={{ m: 0, pl: 2.5 }}>
         {links.map((item) => (
-          <Typography component="li" key={item.id} variant="body2">
+          <Typography component="li" key={item.id} variant="body2" noWrap>
             <Link href={item.link} target="_blank" rel="noopener noreferrer">
               {item.title}
             </Link>

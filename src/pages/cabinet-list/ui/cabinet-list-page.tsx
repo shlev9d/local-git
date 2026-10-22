@@ -170,21 +170,31 @@ export function CabinetListPage() {
                   justifyContent: 'space-between',
                 }}
               >
-                <Box sx={{ minWidth: 0 }}>
+                <Box sx={{ minWidth: 0, flex: 1 }}>
                   <Stack
                     direction='row'
                     spacing={1}
                     useFlexGap
-                    sx={{ alignItems: 'center', justifyContent: { xs: 'space-between', sm: 'flex-start' } }}
+                    sx={{
+                      alignItems: 'center',
+                      justifyContent: { xs: 'space-between', sm: 'flex-start' },
+                      minWidth: 0,
+                    }}
                   >
-                    <Typography variant='h6' component='h2'>
+                    <Typography variant='h6' component='h2' noWrap sx={{ minWidth: 0 }}>
                       {excursion.title || 'Без названия'}
                     </Typography>
                     {isRunning ? (
-                      <Chip icon={<PlayArrowIcon />} label='активна' color='primary' size='small' sx={{ px: 1.5 }} />
+                      <Chip
+                        icon={<PlayArrowIcon />}
+                        label='активна'
+                        color='primary'
+                        size='small'
+                        sx={{ px: 1.5, flexShrink: 0 }}
+                      />
                     ) : null}
                   </Stack>
-                  <Typography variant='body2' color='text.secondary'>
+                  <Typography variant='body2' color='text.secondary' noWrap>
                     {excursion.durationMinutes} мин · {excursion.placesCount} точек · обновлено{' '}
                     {formatDateTime(excursion.updatedAt)}
                   </Typography>
@@ -269,7 +279,7 @@ export function CabinetListPage() {
           <Typography variant='h5'>Активная сессия</Typography>
 
           <Box sx={{ py: 2 }}>
-            <Typography variant='subtitle1' sx={{ fontWeight: 600 }}>
+            <Typography variant='subtitle1' noWrap sx={{ fontWeight: 600 }}>
               {liveRun.excursionTitle}
             </Typography>
             <Typography variant='body2' color='text.secondary'>
