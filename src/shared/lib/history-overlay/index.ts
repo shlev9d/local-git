@@ -1,1 +1,1 @@
-export { useHistoryOverlay } from './history-overlay'
+export { enableStayInApp, useHistoryOverlay } from './history-overlay'

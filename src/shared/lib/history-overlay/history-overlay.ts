@@ -6,17 +6,30 @@ type OverlayEntry = {
 }
 
 const OVERLAY_KEY = '__gidOverlay'
+const STAY_KEY = '__gidStay'
 
 const stack: OverlayEntry[] = []
 let ignorePopCount = 0
 let listening = false
+let stayEnabled = false
 /** push после UI-close в том же тике (меню → отзыв/QR), иначе back съест новый entry */
 const deferredPushes: Array<() => void> = []
+
+function historyState(): Record<string, unknown> {
+  return typeof window.history.state === 'object' && window.history.state !== null
+    ? (window.history.state as Record<string, unknown>)
+    : {}
+}
 
 function flushDeferredPushes() {
   if (ignorePopCount > 0 || deferredPushes.length === 0) return
   const queue = deferredPushes.splice(0, deferredPushes.length)
   for (const push of queue) push()
+}
+
+/** Запасная запись: «назад» остаётся на том же URL, не уходит на referrer. */
+function pushStayEntry() {
+  window.history.pushState({ ...historyState(), [STAY_KEY]: true }, '')
 }
 
 function ensureListener() {
@@ -28,20 +41,35 @@ function ensureListener() {
       flushDeferredPushes()
       return
     }
-    // Пустой стек / orphan после unmount или mid-stack close — no-op
     const top = stack.pop()
-    if (!top) return
-    top.close()
+    if (top) {
+      top.close()
+      return
+    }
+    // Оверлеев нет — не отдаём браузеру уход с сайта
+    if (stayEnabled) {
+      pushStayEntry()
+    }
   })
 }
 
 function pushOverlay(id: string, close: () => void) {
   stack.push({ id, close })
-  const prev =
-    typeof window.history.state === 'object' && window.history.state !== null
-      ? (window.history.state as Record<string, unknown>)
-      : {}
-  window.history.pushState({ ...prev, [OVERLAY_KEY]: id }, '')
+  window.history.pushState({ ...historyState(), [OVERLAY_KEY]: id }, '')
+}
+
+/**
+ * Ловит системный «назад», когда стек оверлеев пуст:
+ * остаёмся на текущем экране вместо ухода на referrer / закрытия вкладки.
+ * Нужен начальный push — иначе первый back уходит до нашего listener.
+ */
+export function enableStayInApp() {
+  stayEnabled = true
+  ensureListener()
+  pushStayEntry()
+  return () => {
+    stayEnabled = false
+  }
 }
 
 /**

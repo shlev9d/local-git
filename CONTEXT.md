@@ -124,6 +124,7 @@ type Place = {
 - Системный pinch/double-tap zoom страницы отключён (viewport + touch-action + Safari gesture*); осознанный trade-off a11y ради UX на телефоне; зум контента — в ImageViewer.
 - `overscrollBehavior: none` на body — меньше rubber-band / pull-to-refresh на visitor/гид.
 - Оверлеи (фото, mobile-меню, QR, диалог отзыва) → `useHistoryOverlay` (merge `history.state` RR); «назад» закрывает верхний слой. Перед QR/отзывом mobile-меню закрывается (стек глубины 1). Unmount без `history.back()` — не откатываем navigate.
+- `enableStayInApp`: если оверлеев нет, «назад» не уходит на referrer — остаёмся на текущем экране (запасной `pushState`).
 - `place.link` с `http(s)` открывается как есть; иначе fallback на Google Maps search (в данных обычно Яндекс URL).
 - Шрифт: один — Inter (текст и заголовки).
 - Тема: холодный сине-серый + тёплый вторичный акцент; без «AI-фиолетового».
@@ -210,10 +211,14 @@ type Place = {
 
 ## История изменений
 
+### 2026-10-22 — Stay-in-app на пустом «назад»
+
+- `enableStayInApp` из App: стартовый `pushState` + при popstate без оверлеев снова push — не уходим на referrer.
+
 ### 2026-10-22 — History-overlay: RR-safe + стек глубины 1
 
 - `pushState` мержит `history.state` (idx/key/usr React Router); unmount только снимает со JS-стека.
-- popstate при пустом стеке — no-op (orphan после unmount).
+- popstate при пустом стеке — stay-in-app (раньше no-op).
 - Отложенный push, если в том же тике был UI-close (`ignorePop` + меню → отзыв/QR).
 - SideMenu: перед QR и кликом footer (отзыв) закрывает Drawer.
 - A11y зума / overscroll — сознательно (см. UI/UX).
