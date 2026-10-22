@@ -51,7 +51,7 @@ type Place = {
 ## Ограничения
 
 1. `gid.device_id` / review UI — не защита от накрутки.
-2. Visitor `/e` — RPC `get_visitor_session` / `get_visitor_run` (без `owner_id` в ответе). Гид — только свои. Smoke: `node --env-file=.env scripts/verify-visitor-rls.mjs`.
+2. Visitor `/e` — RPC `get_visitor_session` / `get_visitor_run` (без `owner_id` в ответе). Гид — только свои.
 3. Нет Error Boundary / автотестов; Save не атомарный.
 4. Period на stats режет только список запусков.
 
@@ -68,7 +68,7 @@ type Place = {
 ## История
 
 ### 2026-10-22
-- RLS: гид только своё; visitor RPC (`011` + slim `012` на проде); удалены `getExcursionPublic*`; smoke `scripts/verify-visitor-rls.mjs`.
+- RLS: гид только своё; visitor RPC (`011` + slim `012` на проде); удалены `getExcursionPublic*`.
 - Кабинет/гид API: фильтр `owner_id` на списках и мутациях.
 - Подсказки гиду: rich-text (жирный / курсив / подчёркивание / фон) в редакторе и на экране гида.
 - Футер гид/visitor унифицирован; noWrap названий; UI статистики; visitor review_ui cleanup; единый layout + warm медиа.
