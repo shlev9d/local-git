@@ -1,1 +1,6 @@
-export { ExcursionStatsPage } from './ui'
+export {
+  ChronologyStatsPage,
+  ExcursionStatsPage,
+  ReviewsStatsPage,
+  RunStatsPage,
+} from './ui'

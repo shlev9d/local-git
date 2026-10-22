@@ -69,23 +69,17 @@ export function formatTimelineLabel(event: RunTimelineEvent): string {
   if (event.kind === 'stopped') return 'Конец'
   const title = event.placeTitle || 'Точка'
   if (event.placeIndex != null) {
-    return `Точка ${event.placeIndex}. ${title}`
+    return `${event.placeIndex}. ${title}`
   }
   return title
 }
 
 function mapPlaceRow(row: PlaceRow): Place {
-  const images = [...(row.place_images ?? [])].sort(
-    (a, b) => a.sort_order - b.sort_order,
-  )
-  const links = [...(row.place_links ?? [])].sort(
-    (a, b) => a.sort_order - b.sort_order,
-  )
+  const images = [...(row.place_images ?? [])].sort((a, b) => a.sort_order - b.sort_order)
+  const links = [...(row.place_links ?? [])].sort((a, b) => a.sort_order - b.sort_order)
 
   const hintsEmbed = row.place_hints
-  const hintsContent = Array.isArray(hintsEmbed)
-    ? hintsEmbed[0]?.content
-    : hintsEmbed?.content
+  const hintsContent = Array.isArray(hintsEmbed) ? hintsEmbed[0]?.content : hintsEmbed?.content
 
   return {
     title: row.title,
@@ -93,7 +87,7 @@ function mapPlaceRow(row: PlaceRow): Place {
     description: row.description,
     hints: hintsContent ?? '',
     sortOrder: row.sort_order,
-    images: images.map((img) => ({
+    images: images.map(img => ({
       link: img.url,
       title: img.title,
     })),
@@ -107,9 +101,7 @@ function mapPlaceRow(row: PlaceRow): Place {
 
 export function mapExcursionWithPlaces(row: ExcursionWithPlacesRow): Excursion {
   const places: PlacesData = {}
-  const ordered = [...(row.places ?? [])].sort(
-    (a, b) => a.sort_order - b.sort_order,
-  )
+  const ordered = [...(row.places ?? [])].sort((a, b) => a.sort_order - b.sort_order)
   for (const placeRow of ordered) {
     places[placeRow.id] = mapPlaceRow(placeRow)
   }

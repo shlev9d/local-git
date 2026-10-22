@@ -1,9 +1,7 @@
 export {
   formatClock,
-  formatCompactDate,
   formatDateTime,
-  formatDateTimeNoYear,
-  formatDateTimeWithSeconds,
+  formatDateTimeRange,
+  formatDuration,
   formatElapsed,
-  formatSessionTitle,
 } from './format-date'

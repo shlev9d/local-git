@@ -9,7 +9,12 @@ import {
 } from '@pages/auth'
 import { CabinetLayout, CabinetListPage } from '@pages/cabinet-list'
 import { ExcursionEditorPage } from '@pages/excursion-editor'
-import { ExcursionStatsPage } from '@pages/excursion-stats'
+import {
+  ChronologyStatsPage,
+  ExcursionStatsPage,
+  ReviewsStatsPage,
+  RunStatsPage,
+} from '@pages/excursion-stats'
 import { GuideRunPage } from '@pages/guide-run'
 import { VisitorPage } from '@pages/visitor'
 
@@ -56,6 +61,9 @@ export function AppRoutes() {
             }
           >
             <Route index element={<CabinetListPage />} />
+            <Route path="excursions/:id/stats/reviews" element={<ReviewsStatsPage />} />
+            <Route path="excursions/:id/stats/chronology" element={<ChronologyStatsPage />} />
+            <Route path="excursions/:id/stats/:runId" element={<RunStatsPage />} />
             <Route path="excursions/:id/stats" element={<ExcursionStatsPage />} />
             <Route path="excursions/:id/reports" element={<RedirectReportsToStats />} />
             <Route path="excursions/:id" element={<ExcursionEditorPage />} />

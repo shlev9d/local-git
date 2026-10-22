@@ -6,7 +6,7 @@ import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import { useState } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
-import { formatDateTimeNoYear } from '@shared/lib/format-date'
+import { formatDateTimeRange } from '@shared/lib/format-date'
 
 type Props = {
   url: string
@@ -65,7 +65,7 @@ export function RunQrPanel({ url, startedAt, endsAt }: Props) {
         </Typography>
         {startedAt && endsAt ? (
           <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1.5 }}>
-            {formatDateTimeNoYear(startedAt)} — {formatDateTimeNoYear(endsAt)}
+            {formatDateTimeRange(startedAt, endsAt)}
           </Typography>
         ) : null}
         <Stack

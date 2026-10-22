@@ -21,8 +21,7 @@ import {
 import { getSortedPlaces, usePlaceBrowser, warmExcursionImages } from '@entities/place/lib'
 import { useCabinetData } from '@pages/cabinet-list/model'
 import {
-  formatClock,
-  formatCompactDate,
+  formatDateTimeRange,
   formatElapsed,
 } from '@shared/lib/format-date'
 import { usePageLoadingOverlay } from '@shared/ui/page-loading'
@@ -305,8 +304,7 @@ export function GuideRunPage() {
                     }}
                   >
                     <Box component='span'>
-                      {formatCompactDate(run.startedAt)} / {formatClock(run.startedAt)} –{' '}
-                      {formatClock(run.endsAt)}
+                      {formatDateTimeRange(run.startedAt, run.endsAt)}
                     </Box>
                     <Box component='span' sx={{ flexShrink: 0, fontVariantNumeric: 'tabular-nums' }}>
                       {formatElapsed(run.startedAt, nowMs)}

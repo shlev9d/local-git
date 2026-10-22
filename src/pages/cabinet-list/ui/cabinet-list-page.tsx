@@ -18,7 +18,7 @@ import { useEffect, useState } from 'react'
 import { Link as RouterLink, useLocation, useNavigate } from 'react-router-dom'
 import { removeExcursion, startExcursion, stopExcursionRun, type Excursion } from '@entities/excursion'
 import { signOut } from '@features/auth/model'
-import { formatDateTime } from '@shared/lib/format-date'
+import { formatDateTime, formatDateTimeRange } from '@shared/lib/format-date'
 import { usePageLoadingOverlay } from '@shared/ui/page-loading'
 import { PageShell } from '@shared/ui/page-shell'
 import { useCabinetData } from '../model'
@@ -273,7 +273,7 @@ export function CabinetListPage() {
               {liveRun.excursionTitle}
             </Typography>
             <Typography variant='body2' color='text.secondary'>
-              {formatDateTime(liveRun.startedAt)} → {formatDateTime(liveRun.endsAt)}
+              {formatDateTimeRange(liveRun.startedAt, liveRun.endsAt)}
             </Typography>
           </Box>
         </Box>

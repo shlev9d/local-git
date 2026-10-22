@@ -19,7 +19,11 @@
 - `/` → `/auth/login`; `/auth/register`, `/auth/forgot-password`, `/auth/reset-password`
 - `/cabinet` — список (+ одна active-сессия)
 - `/cabinet/excursions/new` | `/:id` — редактор (в БД только после Save)
-- `/cabinet/excursions/:id/stats` — статистика; `/reports` → redirect
+- `/cabinet/excursions/:id/stats` — статистика (только без live: в кабинете при активной сессии кнопки stats нет)
+  - `…/stats/reviews` — все отзывы экскурсии
+  - `…/stats/chronology` — по точкам: среднее / мин / макс время (по stopped-запускам; dwell = до следующего события таймлайна)
+  - `…/stats/:runId` — детали запуска (устройства, оценка, отзывы, события)
+  - `/reports` → redirect на stats
 - `/cabinet/runs/:runId` — экран гида
 - `/e/:runId` — visitor без auth (live + 10 мин на отзыв после стопа/истечения)
 
@@ -59,11 +63,14 @@ type Place = {
 
 ## UI / UX
 
-- Каркас экранов: `100dvh`, header/footer вне скролла, контент скроллится без полосы (`PageShell` / `PageLoading` без текста). Кабинет: один bootstrap в layout-context (полные экскурсии + stats + active runs) — переходы без лоадеров; запуск → оверлей только на warm.
+- Каркас: `100dvh`, header/footer вне скролла, контент без полосы (`PageShell` / `PageLoading`). Кабинет: один bootstrap в layout (экскурсии + stats + active runs) — переходы без лоадеров; запуск → оверлей только на warm.
+- Время едино: момент `ДД.ММ.ГГ / ЧЧ:ММ`, интервал `… / ЧЧ:ММ – ЧЧ:ММ`, длительность `ЧЧ:ММ` (`formatDateTime` / `formatDateTimeRange` / `formatDuration`).
+- Статистика: шапка как в редакторе; период Неделя/Месяц/Все + page в query; список запусков — строка 38px, pageSize от высоты области; клик → детали запуска.
+- Таймлайн событий: время этапа + длительность до следующего; у «Конец» — «общее» суммарное; длинные названия с ellipsis.
 - Одна активная точка; низ — действия. Меню: desktop sticky, mobile FAB → Drawer.
 - Visitor: карта точки; гид: подсказки + QR + «Фото точки».
 - Fullscreen фото: pinch/zoom/rotate/pan; свайп при scale=1.
-- Зум страницы выкл.; оверлеи → `useHistoryOverlay` (назад закрывает слой); stay-in-app.
+- Зум страницы выкл.; оверлеи → `useHistoryOverlay`; stay-in-app.
 - Тема: Inter; холодный сине-серый + тёплый акцент; controls 32/40/48, default `small`.
 - Редактор: accordion-точки, FormInput/FormSelect, Save/Cancel в footer → список (+ «Сохранено»).
 
@@ -76,14 +83,15 @@ Seed / хардкод маршрута; localStorage экскурсий/running;
 1. `gid.device_id` / `gid.review_ui.*` — не защита от накрутки.
 2. Залогиненный theoretically может читать чужой live run через API (нужно для `/e/:runId` под логином).
 3. Нет автотестов; Save не одной транзакцией; нет Error Boundary.
+4. Период на stats режет только список запусков; reviews/chronology пока за всё время.
 
 Для демо со знакомыми ок; перед массовым QR — тесты, Error Boundary, надёжнее Save.
 
 ## Статус (2026-10-22)
 
-Ядро и layout-каркас к демо готовы (единый shell, browse точек, медиа).  
+Ядро, layout и UI статистики к демо готовы.
 
-**Дальше:** UI кабинета; Error Boundary / тесты / atomic Save; по желанию FormInput в auth/review.
+**Дальше:** Error Boundary / тесты / atomic Save; при необходимости — period на reviews/chronology; FormInput в auth/review.
 
 ## История изменений
 
@@ -91,9 +99,9 @@ Seed / хардкод маршрута; localStorage экскурсий/running;
 
 ### 2026-10-22
 
-- Visitor: нет сессии → только алерт; `gid.review_ui.{runId}` чистится по окончании.
-- Единый layout (`PageShell` / loading / FAB-clearance / `usePlaceBrowser`); дробление api/editor/ImageViewer helpers.
-- Медиа WebP + warm + TTL; галерея свайп/prefetch; history-overlay + без зума страницы.
+- Статистика: список запусков (период, pageSize по высоте), детали run, отзывы, хронология по точкам; единый формат времени.
+- Visitor: нет сессии → алерт; `gid.review_ui.*` чистится по окончании.
+- Единый layout (`PageShell` / loading / FAB / `usePlaceBrowser`); медиа WebP + warm + TTL; history-overlay + без зума страницы.
 
 ### 2026-10-21
 
