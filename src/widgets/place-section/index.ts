@@ -1,1 +1,1 @@
-export { PlaceSection } from './ui'
+export { PlaceSection, ImageViewer } from './ui'

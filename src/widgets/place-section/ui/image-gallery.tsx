@@ -9,7 +9,7 @@ type Props = {
 }
 
 export function ImageGallery({ images }: Props) {
-  const [active, setActive] = useState<PlaceImage | null>(null)
+  const [activeIndex, setActiveIndex] = useState<number | null>(null)
 
   if (images.length === 0) return null
 
@@ -23,13 +23,13 @@ export function ImageGallery({ images }: Props) {
               src={assetUrl(image.link)}
               alt={image.title}
               loading="lazy"
-              onClick={() => setActive(image)}
+              onClick={() => setActiveIndex(index)}
               role="button"
               tabIndex={0}
               onKeyDown={(event) => {
                 if (event.key === 'Enter' || event.key === ' ') {
                   event.preventDefault()
-                  setActive(image)
+                  setActiveIndex(index)
                 }
               }}
               sx={{
@@ -56,7 +56,12 @@ export function ImageGallery({ images }: Props) {
         ))}
       </Stack>
 
-      <ImageViewer image={active} onClose={() => setActive(null)} />
+      <ImageViewer
+        images={images}
+        index={activeIndex}
+        onIndexChange={setActiveIndex}
+        onClose={() => setActiveIndex(null)}
+      />
     </>
   )
 }

@@ -1,5 +1,6 @@
 import MenuIcon from '@mui/icons-material/Menu'
 import NearMeOutlinedIcon from '@mui/icons-material/NearMeOutlined'
+import PhotoLibraryOutlinedIcon from '@mui/icons-material/PhotoLibraryOutlined'
 import PlaceOutlinedIcon from '@mui/icons-material/PlaceOutlined'
 import QrCode2Icon from '@mui/icons-material/QrCode2'
 import Box from '@mui/material/Box'
@@ -29,14 +30,19 @@ type Props = {
   footer?: ReactNode
   /** QR рядом с бургером (мобилка) и в сайдбаре (десктоп) */
   onQrClick?: () => void
+  /** Галерея текущей точки (режим планшета гида) */
+  onGalleryClick?: () => void
 }
 
+/** medium (40px) — удобнее на телефоне; guide-run считает отступ «Дальше» от 48px/FAB */
 const fabSx = {
   bgcolor: 'primary.main',
   color: 'primary.contrastText',
   boxShadow: 3,
   '&:hover': { bgcolor: 'primary.light' },
 } as const
+
+const FAB_SIZE = 'medium' as const
 
 function MenuContent({
   places,
@@ -168,20 +174,36 @@ export function SideMenu({
   mapLabel = 'Открыть на карте',
   footer,
   onQrClick,
+  onGalleryClick,
 }: Props) {
   const [mobileOpen, setMobileOpen] = useState(false)
   useHistoryOverlay(mobileOpen, () => setMobileOpen(false))
 
   const closeMenu = () => setMobileOpen(false)
 
-  /** Сначала закрыть Drawer — в history не копим меню+QR/отзыв. */
+  /** Сначала закрыть Drawer — в history не копим меню+QR/галерею/отзыв. */
   const openQr = () => {
     closeMenu()
     onQrClick?.()
   }
 
+  const openGallery = () => {
+    closeMenu()
+    onGalleryClick?.()
+  }
+
   const desktopFooter = (
     <>
+      {onGalleryClick ? (
+        <Button
+          variant="outlined"
+          startIcon={<PhotoLibraryOutlinedIcon />}
+          fullWidth
+          onClick={openGallery}
+        >
+          Фото точки
+        </Button>
+      ) : null}
       {onQrClick ? (
         <Button variant="contained" startIcon={<QrCode2Icon />} fullWidth onClick={openQr}>
           QR посетителям
@@ -241,17 +263,28 @@ export function SideMenu({
             target="_blank"
             rel="noopener noreferrer"
             aria-label={mapLabel}
+            size={FAB_SIZE}
             sx={fabSx}
           >
             <NearMeOutlinedIcon />
           </IconButton>
         ) : null}
+        {onGalleryClick ? (
+          <IconButton onClick={openGallery} aria-label="Фото точки" size={FAB_SIZE} sx={fabSx}>
+            <PhotoLibraryOutlinedIcon />
+          </IconButton>
+        ) : null}
         {onQrClick ? (
-          <IconButton onClick={openQr} aria-label="QR посетителям" sx={fabSx}>
+          <IconButton onClick={openQr} aria-label="QR посетителям" size={FAB_SIZE} sx={fabSx}>
             <QrCode2Icon />
           </IconButton>
         ) : null}
-        <IconButton onClick={() => setMobileOpen(true)} aria-label="Открыть меню" sx={fabSx}>
+        <IconButton
+          onClick={() => setMobileOpen(true)}
+          aria-label="Открыть меню"
+          size={FAB_SIZE}
+          sx={fabSx}
+        >
           <MenuIcon />
         </IconButton>
       </Stack>

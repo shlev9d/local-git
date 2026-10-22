@@ -1,3 +1,5 @@
+import ChevronLeftIcon from '@mui/icons-material/ChevronLeft'
+import ChevronRightIcon from '@mui/icons-material/ChevronRight'
 import CloseIcon from '@mui/icons-material/Close'
 import RestartAltIcon from '@mui/icons-material/RestartAlt'
 import RotateRightIcon from '@mui/icons-material/RotateRight'
@@ -22,8 +24,11 @@ import type { PlaceImage } from '@entities/place/model'
 import { useHistoryOverlay } from '@shared/lib/history-overlay'
 
 type Props = {
-  image: PlaceImage | null
+  images: PlaceImage[]
+  /** null — закрыт */
+  index: number | null
   onClose: () => void
+  onIndexChange: (index: number) => void
 }
 
 type Point = { x: number; y: number }
@@ -39,6 +44,12 @@ type GestureState =
       originY: number
     }
   | {
+      mode: 'swipe'
+      pointerId: number
+      startX: number
+      startY: number
+    }
+  | {
       mode: 'pinch'
       startDistance: number
       startScale: number
@@ -49,6 +60,8 @@ type GestureState =
 const MIN_SCALE = 1
 const MAX_SCALE = 4
 const SCALE_STEP = 0.25
+const SWIPE_THRESHOLD_PX = 50
+const EDGE_RUBBER = 0.28
 
 function clampScale(value: number) {
   return Math.min(MAX_SCALE, Math.max(MIN_SCALE, value))
@@ -91,12 +104,30 @@ function clampOffsetToBounds(
   }
 }
 
-export function ImageViewer({ image, onClose }: Props) {
-  const open = Boolean(image)
+function prefetchAdjacent(images: PlaceImage[], centerIndex: number) {
+  for (const i of [centerIndex - 1, centerIndex + 1]) {
+    if (i < 0 || i >= images.length) continue
+    const preload = new window.Image()
+    preload.src = assetUrl(images[i].link)
+  }
+}
+
+export function ImageViewer({ images, index, onClose, onIndexChange }: Props) {
+  const open = index !== null && images.length > 0
+  const safeIndex =
+    index === null || images.length === 0
+      ? 0
+      : Math.min(Math.max(0, index), images.length - 1)
+  const image = open ? images[safeIndex] : null
+  const canNavigate = images.length > 1
+  const canPrev = canNavigate && safeIndex > 0
+  const canNext = canNavigate && safeIndex < images.length - 1
+
   useHistoryOverlay(open, onClose)
   const [scale, setScale] = useState(1)
   const [rotation, setRotation] = useState(0)
   const [offset, setOffset] = useState<Point>({ x: 0, y: 0 })
+  const [dragX, setDragX] = useState(0)
   const [gesturing, setGesturing] = useState(false)
 
   const containerRef = useRef<HTMLDivElement | null>(null)
@@ -106,10 +137,16 @@ export function ImageViewer({ image, onClose }: Props) {
   const scaleRef = useRef(scale)
   const offsetRef = useRef(offset)
   const rotationRef = useRef(rotation)
+  const dragXRef = useRef(0)
+  const indexRef = useRef(safeIndex)
+  const onIndexChangeRef = useRef(onIndexChange)
 
   scaleRef.current = scale
   offsetRef.current = offset
   rotationRef.current = rotation
+  dragXRef.current = dragX
+  indexRef.current = safeIndex
+  onIndexChangeRef.current = onIndexChange
 
   const commitOffset = (next: Point, nextScale = scaleRef.current) => {
     const clamped = clampOffsetToBounds(
@@ -124,10 +161,17 @@ export function ImageViewer({ image, onClose }: Props) {
     return clamped
   }
 
+  const setDrag = (next: number) => {
+    dragXRef.current = next
+    setDragX(next)
+  }
+
   const reset = useCallback(() => {
     setScale(1)
     setRotation(0)
     setOffset({ x: 0, y: 0 })
+    dragXRef.current = 0
+    setDragX(0)
     setGesturing(false)
     pointersRef.current.clear()
     gestureRef.current = { mode: 'none' }
@@ -137,10 +181,52 @@ export function ImageViewer({ image, onClose }: Props) {
     if (open) reset()
   }, [open, image?.link, reset])
 
+  /** Родитель мог передать индекс вне диапазона — синхронизируем. */
+  useEffect(() => {
+    if (index === null || images.length === 0) return
+    if (index !== safeIndex) onIndexChange(safeIndex)
+  }, [index, safeIndex, images.length, onIndexChange])
+
+  useEffect(() => {
+    if (!open) return
+    prefetchAdjacent(images, safeIndex)
+  }, [open, images, safeIndex])
+
+  const goTo = useCallback(
+    (nextIndex: number) => {
+      if (scaleRef.current > 1) return
+      if (nextIndex < 0 || nextIndex >= images.length || nextIndex === indexRef.current) return
+      onIndexChangeRef.current(nextIndex)
+    },
+    [images.length],
+  )
+
+  const goPrev = useCallback(() => goTo(indexRef.current - 1), [goTo])
+  const goNext = useCallback(() => goTo(indexRef.current + 1), [goTo])
+
+  useEffect(() => {
+    if (!open || !canNavigate) return
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (scaleRef.current > 1) return
+      if (event.key === 'ArrowLeft') {
+        event.preventDefault()
+        goPrev()
+      } else if (event.key === 'ArrowRight') {
+        event.preventDefault()
+        goNext()
+      }
+    }
+
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [open, canNavigate, goPrev, goNext])
+
   const applyScale = (next: number) => {
     const clamped = clampScale(next)
     setScale(clamped)
     scaleRef.current = clamped
+    if (clamped === 1) setDrag(0)
     commitOffset(clamped === 1 ? { x: 0, y: 0 } : offsetRef.current, clamped)
     return clamped
   }
@@ -169,7 +255,19 @@ export function ImageViewer({ image, onClose }: Props) {
     setGesturing(true)
   }
 
+  const beginSwipe = (event: ReactPointerEvent<HTMLDivElement>) => {
+    event.currentTarget.setPointerCapture(event.pointerId)
+    gestureRef.current = {
+      mode: 'swipe',
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+    }
+    setGesturing(true)
+  }
+
   const beginPinch = () => {
+    setDrag(0)
     const points = [...pointersRef.current.values()]
     if (points.length < 2) return
     const [a, b] = points
@@ -183,6 +281,37 @@ export function ImageViewer({ image, onClose }: Props) {
       startMidpoint: midpoint(a, b),
     }
     setGesturing(true)
+  }
+
+  const swipeDragX = (gesture: Extract<GestureState, { mode: 'swipe' }>, clientX: number) => {
+    let dx = clientX - gesture.startX
+    const atStart = indexRef.current <= 0
+    const atEnd = indexRef.current >= images.length - 1
+    if ((atStart && dx > 0) || (atEnd && dx < 0)) dx *= EDGE_RUBBER
+    return dx
+  }
+
+  const finishSwipe = (gesture: Extract<GestureState, { mode: 'swipe' }>, clientX: number, clientY: number) => {
+    const dx = clientX - gesture.startX
+    const dy = clientY - gesture.startY
+    const horizontal = Math.abs(dx) > Math.abs(dy)
+    const committed =
+      horizontal && Math.abs(dx) >= SWIPE_THRESHOLD_PX && scaleRef.current <= 1
+
+    if (committed) {
+      if (dx < 0) goNext()
+      else goPrev()
+      // при смене кадра reset() обнулит drag; если край — отпружиним ниже
+      if (
+        (dx < 0 && indexRef.current >= images.length - 1) ||
+        (dx > 0 && indexRef.current <= 0)
+      ) {
+        setDrag(0)
+      }
+      return
+    }
+
+    setDrag(0)
   }
 
   const handleWheel = (event: ReactWheelEvent) => {
@@ -201,6 +330,11 @@ export function ImageViewer({ image, onClose }: Props) {
 
     if (scaleRef.current > 1) {
       beginPan(event)
+      return
+    }
+
+    if (canNavigate) {
+      beginSwipe(event)
     }
   }
 
@@ -235,10 +369,27 @@ export function ImageViewer({ image, onClose }: Props) {
         x: gesture.originX + (event.clientX - gesture.startX),
         y: gesture.originY + (event.clientY - gesture.startY),
       })
+      return
+    }
+
+    if (gesture.mode === 'swipe' && gesture.pointerId === event.pointerId) {
+      const dy = event.clientY - gesture.startY
+      const dx = event.clientX - gesture.startX
+      // вертикальный жест — не тянем кадр вбок
+      if (Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > 12) {
+        setDrag(0)
+        return
+      }
+      setDrag(swipeDragX(gesture, event.clientX))
     }
   }
 
   const handlePointerUp = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const gesture = gestureRef.current
+    if (gesture.mode === 'swipe' && gesture.pointerId === event.pointerId) {
+      finishSwipe(gesture, event.clientX, event.clientY)
+    }
+
     pointersRef.current.delete(event.pointerId)
 
     if (pointersRef.current.size >= 2) {
@@ -268,6 +419,14 @@ export function ImageViewer({ image, onClose }: Props) {
     gestureRef.current = { mode: 'none' }
     setGesturing(false)
   }
+
+  const caption =
+    image && images.length > 1
+      ? `${safeIndex + 1} / ${images.length}${image.title ? ` · ${image.title}` : ''}`
+      : (image?.title ?? '')
+
+  const showNavControls = canNavigate && scale <= 1
+  const translateX = offset.x + dragX
 
   return (
     <Dialog
@@ -323,6 +482,46 @@ export function ImageViewer({ image, onClose }: Props) {
         </Tooltip>
       </Stack>
 
+      {showNavControls && canPrev ? (
+        <IconButton
+          onClick={goPrev}
+          aria-label="Предыдущее фото"
+          sx={{
+            position: 'absolute',
+            left: 8,
+            top: '50%',
+            transform: 'translateY(-50%)',
+            zIndex: 2,
+            bgcolor: 'rgba(0,0,0,0.45)',
+            color: '#fff',
+            '&:hover': { bgcolor: 'rgba(0,0,0,0.6)' },
+            display: { xs: 'none', sm: 'inline-flex' },
+          }}
+        >
+          <ChevronLeftIcon />
+        </IconButton>
+      ) : null}
+
+      {showNavControls && canNext ? (
+        <IconButton
+          onClick={goNext}
+          aria-label="Следующее фото"
+          sx={{
+            position: 'absolute',
+            right: 8,
+            top: '50%',
+            transform: 'translateY(-50%)',
+            zIndex: 2,
+            bgcolor: 'rgba(0,0,0,0.45)',
+            color: '#fff',
+            '&:hover': { bgcolor: 'rgba(0,0,0,0.6)' },
+            display: { xs: 'none', sm: 'inline-flex' },
+          }}
+        >
+          <ChevronRightIcon />
+        </IconButton>
+      ) : null}
+
       {image ? (
         <Box
           ref={containerRef}
@@ -352,8 +551,8 @@ export function ImageViewer({ image, onClose }: Props) {
               maxWidth: '92vw',
               maxHeight: '82vh',
               objectFit: 'contain',
-              transform: `translate(${offset.x}px, ${offset.y}px) scale(${scale}) rotate(${rotation}deg)`,
-              transition: gesturing ? 'none' : 'transform 0.15s ease',
+              transform: `translate(${translateX}px, ${offset.y}px) scale(${scale}) rotate(${rotation}deg)`,
+              transition: gesturing ? 'none' : 'transform 0.2s ease',
               transformOrigin: 'center center',
               pointerEvents: 'none',
             }}
@@ -361,7 +560,7 @@ export function ImageViewer({ image, onClose }: Props) {
         </Box>
       ) : null}
 
-      {image ? (
+      {image && caption ? (
         <Typography
           variant="body2"
           sx={{
@@ -373,7 +572,7 @@ export function ImageViewer({ image, onClose }: Props) {
             color: 'rgba(255,255,255,0.85)',
           }}
         >
-          {image.title}
+          {caption}
         </Typography>
       ) : null}
     </Dialog>

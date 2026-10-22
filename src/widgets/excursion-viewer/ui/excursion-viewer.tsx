@@ -129,7 +129,8 @@ export function ExcursionViewer({ places, routeMapUrl, menuFooter, currentPlaceI
           sx={{
             flexShrink: 0,
             pt: 2,
-            pr: { xs: 14, md: 0 },
+            // карта (если есть) + бургер; 48 ≈ FAB+gap, +16 под right inset
+            pr: { xs: mapHref ? `${16 + 2 * 48}px` : `${16 + 48}px`, md: 0 },
             alignItems: 'center',
           }}
         >

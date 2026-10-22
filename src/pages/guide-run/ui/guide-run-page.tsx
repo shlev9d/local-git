@@ -21,6 +21,7 @@ import {
 } from '@entities/excursion'
 import { getSortedPlaces } from '@entities/place/lib'
 import { hideScrollbarSx } from '@shared/lib/hide-scrollbar'
+import { ImageViewer } from '@widgets/place-section'
 import { QrFullscreenDialog } from '@widgets/run-qr-panel'
 import { RunTimelineReport } from '@widgets/run-timeline-report'
 import { SideMenu } from '@widgets/side-menu'
@@ -69,6 +70,7 @@ export function GuideRunPage() {
   const [error, setError] = useState<string | null>(null)
   const [stopping, setStopping] = useState(false)
   const [qrOpen, setQrOpen] = useState(false)
+  const [galleryIndex, setGalleryIndex] = useState<number | null>(null)
   const [nowMs, setNowMs] = useState(() => Date.now())
   const [activeId, setActiveId] = useState('')
   const [report, setReport] = useState<RunTimelineEvent[] | null>(null)
@@ -157,6 +159,10 @@ export function GuideRunPage() {
     if (!activeId || report) return
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }, [activeId, report])
+
+  useEffect(() => {
+    setGalleryIndex(null)
+  }, [activeId])
 
   /** Меню — только просмотр подсказок, маяк группы не двигаем. */
   function browsePlace(placeId: string) {
@@ -264,6 +270,10 @@ export function GuideRunPage() {
   const focusIndex = places.findIndex(entry => entry.id === focusId)
   const isLastFocus = focusIndex >= 0 && focusIndex === places.length - 1
   const viewingAwayFromFocus = Boolean(focusId) && focusId !== activeId
+  const hasGallery = Boolean(active && active.place.images.length > 0)
+  // burger + QR + опционально галерея; 48 ≈ кнопка+зазор, +16 под right inset FAB
+  const mobileFabCount = 2 + (hasGallery ? 1 : 0)
+  const bottomActionsPrXs = `${16 + mobileFabCount * 48}px`
 
   return (
     <Container
@@ -378,6 +388,7 @@ export function GuideRunPage() {
             onSelect={browsePlace}
             routeMapUrl={excursion.routeMapUrl || null}
             onQrClick={() => setQrOpen(true)}
+            onGalleryClick={hasGallery ? () => setGalleryIndex(0) : undefined}
           />
         </Box>
       </Box>
@@ -388,8 +399,7 @@ export function GuideRunPage() {
         sx={{
           flexShrink: 0,
           pt: 2,
-          // место под QR + бургер справа на телефоне
-          pr: { xs: 14, md: 0 },
+          pr: { xs: bottomActionsPrXs, md: 0 },
           minHeight: { xs: 40, md: 'auto' },
           alignItems: 'center',
         }}
@@ -411,6 +421,12 @@ export function GuideRunPage() {
       </Stack>
 
       <QrFullscreenDialog open={qrOpen} url={visitorLink} onClose={() => setQrOpen(false)} />
+      <ImageViewer
+        images={active?.place.images ?? []}
+        index={galleryIndex}
+        onIndexChange={setGalleryIndex}
+        onClose={() => setGalleryIndex(null)}
+      />
     </Container>
   )
 }
