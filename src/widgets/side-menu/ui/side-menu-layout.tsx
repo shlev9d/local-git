@@ -1,12 +1,13 @@
 import Box from '@mui/material/Box'
-import type { SxProps, Theme } from '@mui/material/styles'
+import type { Theme } from '@mui/material/styles'
+import type { SystemStyleObject } from '@mui/system'
 import type { ReactNode } from 'react'
 import { SIDE_MENU_WIDTH_PX } from '../lib'
 
 type Props = {
   menu: ReactNode
   children: ReactNode
-  mainSx?: SxProps<Theme>
+  mainSx?: SystemStyleObject<Theme>
 }
 
 /** Сетка: контент + SideMenu (desktop колонка / mobile overlay). */
@@ -26,7 +27,7 @@ export function SideMenuLayout({ menu, children, mainSx }: Props) {
         minWidth: 0,
       }}
     >
-      <Box sx={[{ minWidth: 0, width: '100%' }, ...(mainSx ? [mainSx] : [])]}>{children}</Box>
+      <Box sx={{ minWidth: 0, width: '100%', ...mainSx }}>{children}</Box>
       {menu}
     </Box>
   )
