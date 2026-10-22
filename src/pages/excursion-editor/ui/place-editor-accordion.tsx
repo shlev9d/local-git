@@ -119,6 +119,7 @@ export function PlaceEditorAccordion({
                     ))}
                   </FormSelect>
                   <IconButton
+                    component='span'
                     aria-label='Удалить точку'
                     color='inherit'
                     disabled={placesCount <= 1}

@@ -6,7 +6,7 @@ import Dialog from '@mui/material/Dialog'
 import DialogContent from '@mui/material/DialogContent'
 import DialogTitle from '@mui/material/DialogTitle'
 import Typography from '@mui/material/Typography'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import {
   getVisitorSession,
@@ -19,11 +19,24 @@ import {
   type ExcursionRun,
 } from '@entities/excursion'
 import { getSortedPlaces, warmExcursionImages } from '@entities/place/lib'
-import { readReviewUiState, ReviewForm, writeReviewUiState } from '@features/submit-review'
+import {
+  clearReviewUiState,
+  readReviewUiState,
+  ReviewForm,
+  writeReviewUiState,
+} from '@features/submit-review'
 import { useHistoryOverlay } from '@shared/lib/history-overlay'
 import { PageLoading } from '@shared/ui/page-loading'
 import { PageShell } from '@shared/ui/page-shell'
 import { ExcursionViewer } from '@widgets/excursion-viewer'
+
+const SESSION_UNAVAILABLE_MESSAGE =
+  'Сессия не найдена или уже недоступна. Попросите экскурсовода запустить снова и отсканируйте новый QR.'
+
+function withoutPlaces(excursion: Excursion | null): Excursion | null {
+  if (!excursion || Object.keys(excursion.places).length === 0) return excursion
+  return { ...excursion, places: {}, placesCount: 0, routeMapUrl: '' }
+}
 
 export function VisitorPage() {
   const { runId } = useParams<{ runId: string }>()
@@ -36,8 +49,13 @@ export function VisitorPage() {
   const [reviewDismissed, setReviewDismissed] = useState(false)
   /** Тик часов: перерисовка в момент endsAt и конца окна отзыва. */
   const [now, setNow] = useState(() => Date.now())
+  const cleanedRef = useRef(false)
 
   useHistoryOverlay(reviewOpen, () => setReviewOpen(false))
+
+  useEffect(() => {
+    cleanedRef.current = false
+  }, [runId])
 
   useEffect(() => {
     if (!runId) {
@@ -53,6 +71,8 @@ export function VisitorPage() {
     void (async () => {
       setLoading(true)
       setMessage(null)
+      setExcursion(null)
+      setRun(null)
       const savedReview = readReviewUiState(runId)
       setReviewDone(savedReview === 'done')
       setReviewDismissed(savedReview === 'dismissed')
@@ -60,12 +80,7 @@ export function VisitorPage() {
         const session = await getVisitorSession(runId)
         if (cancelled) return
         if (!session) {
-          setExcursion(null)
-          setRun(null)
-          setMessage(
-            'Сессия не найдена или уже недоступна. Попросите экскурсовода запустить снова и отсканируйте новый QR.',
-          )
-          setLoading(false)
+          setMessage(SESSION_UNAVAILABLE_MESSAGE)
           return
         }
         setExcursion(session.excursion)
@@ -89,30 +104,25 @@ export function VisitorPage() {
           })
         }
 
-        setLoading(false)
-
         unsubscribe = subscribeRun(runId, (next) => {
           if (cancelled) return
           if (!next) {
+            setExcursion(null)
             setRun(null)
-            setMessage('Сессия больше недоступна.')
+            setMessage(SESSION_UNAVAILABLE_MESSAGE)
             return
           }
           setRun(next)
           setNow(Date.now())
-          // После стопа контент не нужен — оставляем заголовок
-          if (!isRunLive(next)) {
-            setExcursion((prev) =>
-              prev
-                ? { ...prev, places: {}, placesCount: 0, routeMapUrl: '' }
-                : prev,
-            )
-          }
+          if (!isRunLive(next)) setExcursion(withoutPlaces)
         })
       } catch (e) {
         if (cancelled) return
+        setExcursion(null)
+        setRun(null)
         setMessage(e instanceof Error ? e.message : 'Не удалось открыть экскурсию')
-        setLoading(false)
+      } finally {
+        if (!cancelled) setLoading(false)
       }
     })()
 
@@ -140,32 +150,34 @@ export function VisitorPage() {
     return () => window.clearTimeout(timer)
   }, [run, now])
 
-  // Как только сессия не live — контент точек убираем из UI-состояния
   useEffect(() => {
     if (!run || isRunLive(run, now)) return
-    setExcursion((prev) =>
-      prev && Object.keys(prev.places).length > 0
-        ? { ...prev, places: {}, placesCount: 0, routeMapUrl: '' }
-        : prev,
-    )
+    setExcursion(withoutPlaces)
   }, [run, now])
+
+  // Сессия окончательно недоступна — локальный след один раз
+  useEffect(() => {
+    if (!runId || loading || cleanedRef.current) return
+
+    const ended =
+      message === SESSION_UNAVAILABLE_MESSAGE ||
+      (run != null && !isRunReviewable(run, now))
+
+    if (!ended) return
+
+    cleanedRef.current = true
+    clearReviewUiState(runId)
+    setReviewDone(false)
+    setReviewDismissed(false)
+    setReviewOpen(false)
+  }, [runId, loading, message, run, now])
 
   if (loading) {
     return <PageLoading label="Загрузка экскурсии…" />
   }
 
   if (!runId || !excursion || !run || !isRunReviewable(run, now)) {
-    return (
-      <Unavailable
-        title={excursion?.title}
-        message={
-          message ??
-          (run && !isRunReviewable(run, now)
-            ? 'Время на отзыв истекло.'
-            : 'Экскурсия сейчас недоступна. Дождитесь нового запуска от экскурсовода.')
-        }
-      />
-    )
+    return <Unavailable message={message ?? SESSION_UNAVAILABLE_MESSAGE} />
   }
 
   const live = isRunLive(run, now)
@@ -262,21 +274,18 @@ export function VisitorPage() {
   )
 }
 
-function Unavailable({
-  title,
-  message,
-}: {
-  title?: string
-  message: string
-}) {
+function Unavailable({ message }: { message: string }) {
   return (
-    <PageShell maxWidth="sm">
-      {title ? (
-        <Typography variant="h5" component="h1" sx={{ mb: 2 }}>
-          {title}
-        </Typography>
-      ) : null}
+    <Box
+      sx={{
+        maxWidth: 600,
+        mx: 'auto',
+        px: 2,
+        pt: { xs: 2, md: 3 },
+        boxSizing: 'border-box',
+      }}
+    >
       <Alert severity="info">{message}</Alert>
-    </PageShell>
+    </Box>
   )
 }

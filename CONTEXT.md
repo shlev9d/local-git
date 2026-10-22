@@ -29,7 +29,7 @@
 Маяк: `current_place_id`; visitor — подсветка + «К актуальной», меню свободно.  
 Одна active-сессия на гида; в кабинете при live — только она.  
 Подсказки — `place_hints` (только владелец).  
-Отзыв: 0–5 ×0.5, ≤500 символов; после визита (live → visitors); unique(run, device); окно 10 мин. UI «уже ответил» — `gid.review_ui.{runId}`.  
+Отзыв: 0–5 ×0.5, ≤500 символов; после визита (live → visitors); unique(run, device); окно 10 мин. UI «уже ответил» — `gid.review_ui.{runId}` (чистится, когда run недоступен).  
 localStorage только: `gid.device_id`, `gid.review_ui.*`, сессия Auth SDK.
 
 ## Репозиторий и деплой
@@ -91,6 +91,7 @@ Seed / хардкод маршрута; localStorage экскурсий/running;
 
 ### 2026-10-22
 
+- Visitor: нет сессии → только алерт; `gid.review_ui.{runId}` чистится по окончании.
 - Единый layout (`PageShell` / loading / FAB-clearance / `usePlaceBrowser`); дробление api/editor/ImageViewer helpers.
 - Медиа WebP + warm + TTL; галерея свайп/prefetch; history-overlay + без зума страницы.
 

@@ -12,8 +12,10 @@ export function PageLoading({ label }: PageLoadingProps) {
     <Box
       sx={{
         height: '100dvh',
-        display: 'grid',
-        placeItems: 'center',
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'center',
         gap: label ? 1.5 : 0,
         px: 2,
         boxSizing: 'border-box',
@@ -21,7 +23,7 @@ export function PageLoading({ label }: PageLoadingProps) {
     >
       <CircularProgress size={32} />
       {label ? (
-        <Typography variant='body2' color='text.secondary' sx={{ textAlign: 'center' }}>
+        <Typography variant='body2' color='text.secondary' align='center'>
           {label}
         </Typography>
       ) : null}

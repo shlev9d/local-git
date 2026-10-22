@@ -70,9 +70,9 @@ export function QrFullscreenDialog({ open, url, onClose }: Props) {
         </Box>
         <Typography
           variant="body2"
+          align="center"
           sx={{
             maxWidth: 420,
-            textAlign: 'center',
             wordBreak: 'break-all',
             opacity: 0.85,
           }}

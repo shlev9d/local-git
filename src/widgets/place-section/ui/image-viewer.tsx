@@ -590,12 +590,12 @@ export function ImageViewer({ images, index, onClose, onIndexChange }: Props) {
       {image && caption ? (
         <Typography
           variant="body2"
+          align="center"
           sx={{
             position: 'absolute',
             left: 16,
             right: 16,
             bottom: 16,
-            textAlign: 'center',
             color: 'rgba(255,255,255,0.85)',
           }}
         >

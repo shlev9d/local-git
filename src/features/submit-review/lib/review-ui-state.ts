@@ -22,3 +22,12 @@ export function writeReviewUiState(runId: string, state: ReviewUiState): void {
     // ignore
   }
 }
+
+/** После конца сессии / окна отзыва — не оставляем след этого запуска. */
+export function clearReviewUiState(runId: string): void {
+  try {
+    window.localStorage.removeItem(storageKey(runId))
+  } catch {
+    // ignore
+  }
+}
