@@ -15,15 +15,18 @@ export function SideMenuLayout({ menu, children, mainSx }: Props) {
     <Box
       sx={{
         display: 'grid',
+        // minmax(0, 1fr): иначе 1fr = minmax(auto, 1fr) и широкие img раздувают колонку
         gridTemplateColumns: {
-          xs: '1fr',
+          xs: 'minmax(0, 1fr)',
           md: `minmax(0, 1fr) ${SIDE_MENU_WIDTH_PX}px`,
         },
         gap: { xs: 2, md: 4 },
         alignItems: 'start',
+        width: '100%',
+        minWidth: 0,
       }}
     >
-      <Box sx={mainSx}>{children}</Box>
+      <Box sx={[{ minWidth: 0, width: '100%' }, ...(mainSx ? [mainSx] : [])]}>{children}</Box>
       {menu}
     </Box>
   )

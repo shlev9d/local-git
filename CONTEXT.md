@@ -7,7 +7,7 @@
 
 **Карманный гид** — кабинет гида (CRUD экскурсий, запуск с QR) + экран посетителя по публичной ссылке.
 
-- **Стек:** React + Vite + TypeScript + MUI + react-router-dom + Supabase (Auth + Postgres)
+- **Стек:** React + Vite + TypeScript + MUI + react-router-dom + Supabase (Auth + Postgres + Storage)
 - **Архитектура:** FSD lite (`app` → `pages` → `widgets` → `features` → `entities` → `shared`)
 - **Деплой:** Vercel ← GitHub `shlev9d/local-git` (`main`); env: `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`
 - **Бэкенд:** Supabase `local-gid`. Домен только в Postgres (не localStorage)
@@ -22,9 +22,17 @@
 
 ### Сессия
 
-Запуск → `excursion_runs` + экран гида; visitor по QR. Стоп → `stopped`. Realtime.  
+Запуск → `excursion_runs` + экран гида; visitor по QR. Стоп → `stopped`.  
 Маяк `current_place_id`; у visitor — «К актуальной», меню свободно. Одна active-сессия на гида.  
+Гид: Realtime по своему run. Visitor: RPC `get_visitor_session` / poll `get_visitor_run` ~2.5 с (не enumerate таблиц).  
+Poll: сетевые ошибки не сбрасывают UI; «сессия кончилась» — только после 2× успешного `null` подряд. Загрузка `/e` ждёт готовности Auth (без гонки с `signOut`).  
 Отзыв: 0–5 ×0.5, ≤500; unique(run, device). localStorage только: `gid.device_id`, `gid.review_ui.*`, Auth SDK.
+
+### Доступ к данным
+
+- Кабинет / API гида: только свои экскурсии и запуски (`owner_id` + RLS).
+- Visitor: контент только по известному `run_id` через RPC; подсказки (`place_hints`) — только владельцу.
+- Миграции на проде: `011_lock_guide_own_visitor_rpc`, `012_slim_visitor_rpc`.
 
 ## Модель
 
@@ -42,36 +50,46 @@ type Place = {
 
 ## UI / UX
 
-- Каркас `PageShell` / `PageLoading`: `100dvh`, header/footer вне скролла.
+- Каркас `PageShell` / `PageLoading`: `100dvh`, header/footer вне скролла; скролл на всю ширину (боковые поля тоже), `maxWidth` только у контента (`contentRef` — для программного скролла).
 - Гид и visitor: общий слот футера на мобиле (`mobileRunFooterSx`, `py: 8`); FAB → Drawer.
+- Сетка просмотра: `SideMenuLayout` с `minmax(0,1fr)` + `max-width` у фото — без горизонтального скролла от широких img.
+- Редактор: «Добавить точку» внизу списка; новая точка открывается и скроллится в зону видимости (Collapse без анимации на один кадр).
+- Подсказки гиду: rich-text в редакторе (`RichTextInput`) и на экране гида (`RichTextView`).
 - Время: `formatDateTime` / `formatDateTimeRange` / `formatDuration`.
-- Длинные названия — `Typography noWrap` + `minWidth: 0`.
+- Длинные названия в списках/меню — `Typography noWrap` + `minWidth: 0`; подписи к фото — перенос (без `noWrap`).
 - Тема: Inter; controls 32/40/48, default `small`.
 
 ## Ограничения
 
 1. `gid.device_id` / review UI — не защита от накрутки.
-2. Visitor `/e` — RPC `get_visitor_session` / `get_visitor_run` (без `owner_id` в ответе). Гид — только свои.
-3. Нет Error Boundary / автотестов; Save не атомарный.
-4. Period на stats режет только список запусков.
+2. Знание UUID run = доступ visitor на время live/окна отзыва (QR и есть секрет).
+3. Storage `excursion-images` — public read по URL.
+4. Нет Error Boundary / автотестов; Save не атомарный.
+5. Period на stats режет только список запусков.
+6. Visitor без Realtime — маяк/стоп с задержкой ~poll; при необходимости — реже poll / Realtime / rate limit RPC.
 
-## Статус (2026-10-22)
+## Статус (2026-10-23)
 
-К демо готовы ядро, layout, статистика, футер гид/visitor.  
-На `local-gid` применены миграции `011` + `012` (RLS / slim visitor RPC).
+К демо готовы: ядро, layout (full-bleed scroll, mobile без бокового скролла), статистика, футер гид/visitor, rich-text подсказки, изоляция данных (RLS + RPC), устойчивый visitor-poll, UX добавления точек в редакторе.  
+Прод-БД `local-gid`: миграции `011`/`012` применены; для демо оставлен рабочий аккаунт гида.
 
-**Дальше:**
-- изменить лого приложения и название
-- Error Boundary / тесты / atomic Save
-- при необходимости — period на reviews/chronology; FormInput в auth/review
+**Дальше (приоритет):**
+1. Лого и название приложения
+2. Error Boundary / atomic Save
+3. По необходимости: period на reviews/chronology; FormInput в auth/review; Realtime или умнее poll у visitor
 
 ## История
 
+### 2026-10-23
+- Visitor mid-session: poll не сбрасывает UI на сетевой ошибке; «недоступна» только после 2× `null`; загрузка ждёт Auth.
+- Редактор: кнопка «Добавить точку» внизу + скролл к новой карточке без дёрганья Collapse.
+- PageShell: скролл на всю ширину viewport; `maxWidth` у header/content/footer.
+- Mobile viewer: grid/`img` не раздувают ширину; подписи фото без `noWrap`.
+
 ### 2026-10-22
-- RLS: гид только своё; visitor RPC (`011` + slim `012` на проде); удалены `getExcursionPublic*`.
-- Кабинет/гид API: фильтр `owner_id` на списках и мутациях.
-- Подсказки гиду: rich-text (жирный / курсив / подчёркивание / фон) в редакторе и на экране гида.
-- Футер гид/visitor унифицирован; noWrap названий; UI статистики; visitor review_ui cleanup; единый layout + warm медиа.
+- RLS: гид только своё; visitor — slim RPC по `run_id` (`011`/`012`); кабинетный API с фильтром `owner_id`.
+- Подсказки гиду: rich-text (жирный / курсив / подчёркивание / фон).
+- Футер гид/visitor; noWrap названий; UI статистики; review_ui cleanup; layout + warm медиа.
 
 ### 2026-10-21…09
 - Редактор, тема, сессии/маяк, отзывы, Storage, Auth, FSD-старт.

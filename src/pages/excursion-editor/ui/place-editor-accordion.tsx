@@ -22,6 +22,7 @@ import { FormSelect } from '@shared/ui/form-select'
 import { RichTextInput } from '@shared/ui/rich-text-input'
 
 export type PlaceEditorAccordionProps = {
+  placeId: string
   place: Place
   index: number
   placesCount: number
@@ -44,9 +45,12 @@ export type PlaceEditorAccordionProps = {
   onUpdateLink: (linkIndex: number, patch: Partial<UsefulLink>) => void
   onRemoveLink: (linkIndex: number) => void
   onAddLink: () => void
+  /** 0 — без анимации Collapse (чтобы при «Добавить точку» не уезжал скролл). */
+  transitionTimeout?: number
 }
 
 export function PlaceEditorAccordion({
+  placeId,
   place,
   index,
   placesCount,
@@ -69,15 +73,20 @@ export function PlaceEditorAccordion({
   onUpdateLink,
   onRemoveLink,
   onAddLink,
+  transitionTimeout,
 }: PlaceEditorAccordionProps) {
   const placeTitle = place.title.trim() || `Точка ${index + 1}`
 
   return (
     <Accordion
+      id={`place-editor-${placeId}`}
       disableGutters
       elevation={0}
       expanded={expanded}
       onChange={(_, next) => onExpandedChange(next)}
+      slotProps={
+        transitionTimeout === undefined ? undefined : { transition: { timeout: transitionTimeout } }
+      }
       sx={{
         border: 1,
         borderColor: 'divider',

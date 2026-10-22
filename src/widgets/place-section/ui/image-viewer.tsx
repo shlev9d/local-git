@@ -591,7 +591,6 @@ export function ImageViewer({ images, index, onClose, onIndexChange }: Props) {
         <Typography
           variant="body2"
           align="center"
-          noWrap
           sx={{
             position: 'absolute',
             left: 16,

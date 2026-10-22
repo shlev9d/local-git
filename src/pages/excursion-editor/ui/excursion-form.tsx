@@ -6,6 +6,7 @@ import CircularProgress from '@mui/material/CircularProgress'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import {
+  useEffect,
   useRef,
   useState,
   type ChangeEvent,
@@ -21,6 +22,8 @@ import { commitPendingImages, filesToPlaceImages } from '@features/upload-image/
 import { FormInput } from '@shared/ui/form-input'
 import { PageShell } from '@shared/ui/page-shell'
 import { PlaceEditorAccordion } from './place-editor-accordion'
+import AddIcon from '@mui/icons-material/Add'
+
 export type ExcursionFormProps = {
   excursion: Excursion
   setExcursion: Dispatch<SetStateAction<Excursion | null>>
@@ -41,6 +44,11 @@ export function ExcursionForm({ excursion, setExcursion, isNew, onSaved, onCance
   const [editingLinkKey, setEditingLinkKey] = useState<string | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const uploadTargetRef = useRef<string | null>(null)
+  const contentRef = useRef<HTMLDivElement>(null)
+  /** После «Добавить точку» — проскроллить к новой карточке. */
+  const scrollToPlaceIdRef = useRef<string | null>(null)
+  /** На один кадр: Collapse без анимации, чтобы закрытие предыдущей точки не тянуло скролл вверх. */
+  const [accordionTransitionMs, setAccordionTransitionMs] = useState<number | undefined>(undefined)
 
   function linkEditKey(placeId: string, linkId: number) {
     return `${placeId}:${linkId}`
@@ -67,6 +75,9 @@ export function ExcursionForm({ excursion, setExcursion, isNew, onSaved, onCance
 
   function addPlace() {
     const placeId = nextPlaceId()
+    scrollToPlaceIdRef.current = placeId
+    // Мгновенно закрыть предыдущую / открыть новую — без анимации высоты.
+    setAccordionTransitionMs(0)
     setExcursion(prev => {
       if (!prev) return prev
       const sortOrder = nextSortOrder(prev.places)
@@ -81,6 +92,33 @@ export function ExcursionForm({ excursion, setExcursion, isNew, onSaved, onCance
     })
     setExpandedPlaceId(placeId)
   }
+
+  useEffect(() => {
+    const placeId = scrollToPlaceIdRef.current
+    if (!placeId || expandedPlaceId !== placeId) return
+
+    function scrollPlaceBelowHeader() {
+      const root = contentRef.current
+      const el = document.getElementById(`place-editor-${placeId}`)
+      if (!root || !el) return
+      const top = el.getBoundingClientRect().top - root.getBoundingClientRect().top + root.scrollTop
+      root.scrollTo({ top: Math.max(0, top), behavior: 'smooth' })
+    }
+
+    // Два rAF: дождаться layout после мгновенного Collapse, затем скролл.
+    let raf2 = 0
+    const raf1 = requestAnimationFrame(() => {
+      raf2 = requestAnimationFrame(() => {
+        scrollToPlaceIdRef.current = null
+        scrollPlaceBelowHeader()
+        setAccordionTransitionMs(undefined)
+      })
+    })
+    return () => {
+      cancelAnimationFrame(raf1)
+      cancelAnimationFrame(raf2)
+    }
+  }, [expandedPlaceId, places.length])
 
   function removePlace(placeId: string) {
     setExcursion(prev => {
@@ -220,6 +258,7 @@ export function ExcursionForm({ excursion, setExcursion, isNew, onSaved, onCance
 
   return (
     <PageShell
+      contentRef={contentRef}
       header={
         <Stack spacing={1} direction='row'>
           <Button
@@ -313,15 +352,13 @@ export function ExcursionForm({ excursion, setExcursion, isNew, onSaved, onCance
           }}
         >
           <Typography component='h2'>Точки маршрута</Typography>
-          <Button variant='outlined' onClick={addPlace} disabled={saving || uploadingPlaceId !== null}>
-            Добавить точку
-          </Button>
         </Stack>
 
-        <Stack spacing={1} sx={{ mt: 1 }}>
+        <Stack spacing={1} sx={{ my: 1 }}>
           {places.map(({ id: placeId, place }, index) => (
             <PlaceEditorAccordion
               key={placeId}
+              placeId={placeId}
               place={place}
               index={index}
               placesCount={places.length}
@@ -347,9 +384,20 @@ export function ExcursionForm({ excursion, setExcursion, isNew, onSaved, onCance
               onUpdateLink={(linkIndex, patch) => updateLink(placeId, linkIndex, patch)}
               onRemoveLink={linkIndex => removeLink(placeId, linkIndex)}
               onAddLink={() => addLink(placeId)}
+              transitionTimeout={accordionTransitionMs}
             />
           ))}
         </Stack>
+        <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 1 }}>
+          <Button
+            variant='outlined'
+            onClick={addPlace}
+            startIcon={<AddIcon />}
+            disabled={saving || uploadingPlaceId !== null}
+          >
+            Добавить точку
+          </Button>
+        </Box>
       </Box>
     </PageShell>
   )

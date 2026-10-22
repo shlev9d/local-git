@@ -15,13 +15,13 @@ export type PageShellProps = {
   contentGap?: number
   contentSx?: SystemStyleObject<Theme>
   footerSx?: SystemStyleObject<Theme>
-  /** sx контейнера (можно переопределить pt/pb и т.п.). */
+  /** sx оболочки на весь viewport (можно переопределить pt/pb и т.п.). */
   sx?: SystemStyleObject<Theme>
 }
 
 /**
  * Единый каркас экрана: 100dvh, фиксированные header/footer (если есть),
- * скролл только у контента без полосы.
+ * скролл на всю ширину (включая боковые поля), контент ограничен maxWidth.
  */
 export function PageShell({
   maxWidth = 'md',
@@ -35,36 +35,55 @@ export function PageShell({
   sx,
 }: PageShellProps) {
   return (
-    <Container
-      maxWidth={maxWidth}
+    <Box
       sx={{
         height: '100dvh',
         display: 'flex',
         flexDirection: 'column',
-        pt: { xs: 2, md: 3 },
-        pb: { xs: 2, md: 3 },
         overflow: 'hidden',
         boxSizing: 'border-box',
+        pt: { xs: 2, md: 3 },
+        pb: { xs: 2, md: 3 },
         ...sx,
       }}
     >
-      {header ? <Box sx={{ flexShrink: 0, minWidth: 0 }}>{header}</Box> : null}
+      {header ? (
+        <Container maxWidth={maxWidth} sx={{ flexShrink: 0, minWidth: 0 }}>
+          {header}
+        </Container>
+      ) : null}
 
       <Box
         ref={contentRef}
         sx={{
           flex: 1,
           minHeight: 0,
+          minWidth: 0,
           overflow: 'auto',
+          overflowX: 'hidden',
           mt: contentGap,
           ...hideScrollbarSx,
-          ...contentSx,
         }}
       >
-        {children}
+        <Container
+          maxWidth={maxWidth}
+          sx={{
+            boxSizing: 'border-box',
+            minHeight: '100%',
+            display: 'flex',
+            flexDirection: 'column',
+            ...contentSx,
+          }}
+        >
+          {children}
+        </Container>
       </Box>
 
-      {footer ? <Box sx={{ flexShrink: 0, pt: 2, ...footerSx }}>{footer}</Box> : null}
-    </Container>
+      {footer ? (
+        <Container maxWidth={maxWidth} sx={{ flexShrink: 0, pt: 2, ...footerSx }}>
+          {footer}
+        </Container>
+      ) : null}
+    </Box>
   )
 }

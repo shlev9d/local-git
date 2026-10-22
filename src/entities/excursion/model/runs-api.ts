@@ -288,6 +288,8 @@ export function subscribeVisitorRun(
   onChange: (run: ExcursionRun | null) => void,
 ): () => void {
   let cancelled = false
+  /** Подряд успешных ответов с null — чтобы один глюк не сбрасывал live-экран. */
+  let nullStreak = 0
 
   async function tick() {
     if (cancelled) return
@@ -295,10 +297,14 @@ export function subscribeVisitorRun(
       p_run_id: runId,
     })
     if (cancelled) return
-    if (error || !data) {
-      onChange(null)
+    // Сеть / JWT refresh / сон вкладки — не «сессия умерла»; оставляем последний run.
+    if (error) return
+    if (!data) {
+      nullStreak += 1
+      if (nullStreak >= 2) onChange(null)
       return
     }
+    nullStreak = 0
     onChange(mapExcursionRunRow(data as ExcursionRunRow))
   }
 

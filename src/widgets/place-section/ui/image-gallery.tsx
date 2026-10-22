@@ -19,7 +19,11 @@ export function ImageGallery({ images }: Props) {
     <>
       <Stack spacing={2.5}>
         {images.map((image, index) => (
-          <Box key={`${index}-${image.title}`} component="figure" sx={{ m: 0 }}>
+          <Box
+            key={`${index}-${image.title}`}
+            component="figure"
+            sx={{ m: 0, minWidth: 0, maxWidth: '100%', overflow: 'hidden' }}
+          >
             <Box
               component="img"
               src={assetUrl(image.link)}
@@ -38,6 +42,8 @@ export function ImageGallery({ images }: Props) {
               sx={{
                 display: 'block',
                 width: '100%',
+                maxWidth: '100%',
+                height: 'auto',
                 maxHeight: { xs: 280, sm: 420 },
                 objectFit: 'cover',
                 borderRadius: 1.5,
@@ -51,7 +57,6 @@ export function ImageGallery({ images }: Props) {
               component="figcaption"
               variant="body2"
               color="text.secondary"
-              noWrap
               sx={{ mt: 1, px: 0.5 }}
             >
               {image.title}

@@ -19,6 +19,7 @@ import {
   type ExcursionRun,
 } from '@entities/excursion'
 import { getSortedPlaces, warmExcursionImages } from '@entities/place/lib'
+import { useAuthSession } from '@features/auth'
 import {
   clearReviewUiState,
   readReviewUiState,
@@ -40,6 +41,7 @@ function withoutPlaces(excursion: Excursion | null): Excursion | null {
 
 export function VisitorPage() {
   const { runId } = useParams<{ runId: string }>()
+  const { ready: authReady } = useAuthSession()
   const [loading, setLoading] = useState(true)
   const [excursion, setExcursion] = useState<Excursion | null>(null)
   const [run, setRun] = useState<ExcursionRun | null>(null)
@@ -58,6 +60,9 @@ export function VisitorPage() {
   }, [runId])
 
   useEffect(() => {
+    // Ждём AuthProvider: иначе RPC может попасть в окно signOut протухшей сессии.
+    if (!authReady) return
+
     if (!runId) {
       setLoading(false)
       setMessage('Ссылка на экскурсию неполная.')
@@ -131,7 +136,7 @@ export function VisitorPage() {
       abortWarm.abort()
       unsubscribe()
     }
-  }, [runId])
+  }, [runId, authReady])
 
   useEffect(() => {
     if (!run) return
