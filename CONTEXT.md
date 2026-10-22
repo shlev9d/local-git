@@ -121,7 +121,7 @@ type Place = {
 - Режим планшета гида: FAB/кнопка «Фото точки» открывает fullscreen галерею `active.place.images` с 1-го кадра (те же зум/свайп, что у visitor).
 - `PlaceSection` — только контент точки (фото, описание, ссылки); заголовок «Точка N - …» рисует viewer/гид снаружи.
 - Пустые `images` / `links` и `description: null` не показывать.
-- Клик по фото → fullscreen viewer (pinch, zoom, rotate, pan при zoom > 1); при scale=1 — свайп с follow-finger / ←→ / стрелки между кадрами (при зуме листание выкл.); prefetch соседних кадров; зум только картинки, не страницы.
+- Клик по фото → fullscreen viewer (pinch, zoom, rotate, pan при zoom > 1); double-tap — зум к точке / сброс; при scale=1 — свайп с follow-finger / ←→ / стрелки между кадрами (при зуме листание выкл.); prefetch соседних кадров; зум только картинки, не страницы.
 - Системный pinch/double-tap zoom страницы отключён (viewport + touch-action + Safari gesture*); осознанный trade-off a11y ради UX на телефоне; зум контента — в ImageViewer.
 - `overscrollBehavior: none` на body — меньше rubber-band / pull-to-refresh на visitor/гид.
 - Оверлеи (фото, mobile-меню, QR, диалог отзыва) → `useHistoryOverlay` (merge `history.state` RR); «назад» закрывает верхний слой. Перед QR/галереей/отзывом mobile-меню закрывается (стек глубины 1). Unmount без `history.back()` — не откатываем navigate.

@@ -60,8 +60,12 @@ type GestureState =
 const MIN_SCALE = 1
 const MAX_SCALE = 4
 const SCALE_STEP = 0.25
+const DOUBLE_TAP_SCALE = 2.5
 const SWIPE_THRESHOLD_PX = 50
 const EDGE_RUBBER = 0.28
+const TAP_MOVE_SLOP_PX = 40
+const DOUBLE_TAP_MS = 300
+const DOUBLE_TAP_SLOP_PX = 48
 
 function clampScale(value: number) {
   return Math.min(MAX_SCALE, Math.max(MIN_SCALE, value))
@@ -140,6 +144,7 @@ export function ImageViewer({ images, index, onClose, onIndexChange }: Props) {
   const dragXRef = useRef(0)
   const indexRef = useRef(safeIndex)
   const onIndexChangeRef = useRef(onIndexChange)
+  const lastTapRef = useRef<{ t: number; x: number; y: number } | null>(null)
 
   scaleRef.current = scale
   offsetRef.current = offset
@@ -175,6 +180,7 @@ export function ImageViewer({ images, index, onClose, onIndexChange }: Props) {
     setGesturing(false)
     pointersRef.current.clear()
     gestureRef.current = { mode: 'none' }
+    lastTapRef.current = null
   }, [])
 
   useEffect(() => {
@@ -233,6 +239,35 @@ export function ImageViewer({ images, index, onClose, onIndexChange }: Props) {
 
   const zoomBy = (delta: number) => {
     applyScale(scaleRef.current + delta)
+  }
+
+  /** Двойной тап: зум к точке / сброс. Origin center → offset = V·(1−S). */
+  const toggleDoubleTapZoom = (clientX: number, clientY: number) => {
+    setDrag(0)
+    if (scaleRef.current > 1) {
+      applyScale(1)
+      return
+    }
+
+    const container = containerRef.current
+    const next = DOUBLE_TAP_SCALE
+    if (!container) {
+      applyScale(next)
+      return
+    }
+
+    const rect = container.getBoundingClientRect()
+    const cx = rect.left + rect.width / 2
+    const cy = rect.top + rect.height / 2
+    setScale(next)
+    scaleRef.current = next
+    commitOffset(
+      {
+        x: (clientX - cx) * (1 - next),
+        y: (clientY - cy) * (1 - next),
+      },
+      next,
+    )
   }
 
   const rotateBy90 = () => {
@@ -299,6 +334,7 @@ export function ImageViewer({ images, index, onClose, onIndexChange }: Props) {
       horizontal && Math.abs(dx) >= SWIPE_THRESHOLD_PX && scaleRef.current <= 1
 
     if (committed) {
+      lastTapRef.current = null
       if (dx < 0) goNext()
       else goPrev()
       // при смене кадра reset() обнулит drag; если край — отпружиним ниже
@@ -312,6 +348,30 @@ export function ImageViewer({ images, index, onClose, onIndexChange }: Props) {
     }
 
     setDrag(0)
+  }
+
+  /** Короткое касание без увода — кандидат на double-tap. true = сработал double-tap. */
+  const registerTap = (clientX: number, clientY: number, startX: number, startY: number) => {
+    const moved = Math.hypot(clientX - startX, clientY - startY)
+    if (moved > TAP_MOVE_SLOP_PX) {
+      lastTapRef.current = null
+      return false
+    }
+
+    const now = Date.now()
+    const prev = lastTapRef.current
+    if (
+      prev &&
+      now - prev.t <= DOUBLE_TAP_MS &&
+      Math.hypot(clientX - prev.x, clientY - prev.y) <= DOUBLE_TAP_SLOP_PX
+    ) {
+      lastTapRef.current = null
+      toggleDoubleTapZoom(clientX, clientY)
+      return true
+    }
+
+    lastTapRef.current = { t: now, x: clientX, y: clientY }
+    return false
   }
 
   const handleWheel = (event: ReactWheelEvent) => {
@@ -333,9 +393,8 @@ export function ImageViewer({ images, index, onClose, onIndexChange }: Props) {
       return
     }
 
-    if (canNavigate) {
-      beginSwipe(event)
-    }
+    // swipe-трек и при одном кадре — нужен для double-tap / follow-finger
+    beginSwipe(event)
   }
 
   const handlePointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
@@ -386,8 +445,18 @@ export function ImageViewer({ images, index, onClose, onIndexChange }: Props) {
 
   const handlePointerUp = (event: ReactPointerEvent<HTMLDivElement>) => {
     const gesture = gestureRef.current
+    let doubleTapped = false
+
+    if (
+      (gesture.mode === 'swipe' || gesture.mode === 'pan') &&
+      gesture.pointerId === event.pointerId
+    ) {
+      doubleTapped = registerTap(event.clientX, event.clientY, gesture.startX, gesture.startY)
+    }
+
     if (gesture.mode === 'swipe' && gesture.pointerId === event.pointerId) {
-      finishSwipe(gesture, event.clientX, event.clientY)
+      if (doubleTapped) setDrag(0)
+      else finishSwipe(gesture, event.clientX, event.clientY)
     }
 
     pointersRef.current.delete(event.pointerId)
