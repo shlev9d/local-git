@@ -24,13 +24,12 @@ import { PlaceEditorAccordion } from './place-editor-accordion'
 export type ExcursionFormProps = {
   excursion: Excursion
   setExcursion: Dispatch<SetStateAction<Excursion | null>>
-  savedFlash: boolean
   isNew: boolean
-  onSaved: (saved: Excursion) => void
+  onSaved: () => void
   onCancel: () => void
 }
 
-export function ExcursionForm({ excursion, setExcursion, savedFlash, isNew, onSaved, onCancel }: ExcursionFormProps) {
+export function ExcursionForm({ excursion, setExcursion, isNew, onSaved, onCancel }: ExcursionFormProps) {
   const places = getSortedPlaces(excursion.places)
   const [expandedPlaceId, setExpandedPlaceId] = useState<string | null>(null)
   const [uploadingPlaceId, setUploadingPlaceId] = useState<string | null>(null)
@@ -205,9 +204,8 @@ export function ExcursionForm({ excursion, setExcursion, savedFlash, isNew, onSa
     try {
       const withRemoteImages = await commitPendingImages(excursion)
       setExcursion(withRemoteImages)
-      const saved = await saveExcursion(withRemoteImages)
-      setExcursion(saved)
-      onSaved(saved)
+      await saveExcursion(withRemoteImages)
+      onSaved()
     } catch (e) {
       setSaveError(e instanceof Error ? e.message : 'Не удалось сохранить экскурсию. Попробуйте ещё раз.')
     } finally {
@@ -224,7 +222,13 @@ export function ExcursionForm({ excursion, setExcursion, savedFlash, isNew, onSa
     <PageShell
       header={
         <Stack spacing={1} direction='row'>
-          <Button component={RouterLink} to='/cabinet' sx={{ alignSelf: 'flex-start' }} variant='outlined'>
+          <Button
+            component={RouterLink}
+            to='/cabinet'
+            disabled={saving}
+            sx={{ alignSelf: 'flex-start' }}
+            variant='outlined'
+          >
             <ArrowBackIcon />
           </Button>
           <Typography variant='overline' color='secondary.main'>
@@ -250,7 +254,7 @@ export function ExcursionForm({ excursion, setExcursion, savedFlash, isNew, onSa
             disabled={saving || uploadingPlaceId !== null}
             startIcon={saving ? <CircularProgress size={18} color='inherit' /> : undefined}
           >
-            {saving ? 'Сохранение…' : 'Сохранить'}
+            Сохранить
           </Button>
           <Button type='button' variant='outlined' onClick={onCancel} disabled={saving}>
             Отмена
@@ -260,11 +264,6 @@ export function ExcursionForm({ excursion, setExcursion, savedFlash, isNew, onSa
     >
       <input ref={fileInputRef} type='file' accept='image/*' multiple hidden onChange={handleFilesSelected} />
 
-      {savedFlash && (
-        <Alert severity='success' sx={{ mb: 2 }}>
-          Сохранено
-        </Alert>
-      )}
       {uploadError && (
         <Alert severity='error' sx={{ mb: 2 }} onClose={() => setUploadError(null)}>
           {uploadError}
@@ -314,7 +313,7 @@ export function ExcursionForm({ excursion, setExcursion, savedFlash, isNew, onSa
           }}
         >
           <Typography component='h2'>Точки маршрута</Typography>
-          <Button variant='outlined' onClick={addPlace}>
+          <Button variant='outlined' onClick={addPlace} disabled={saving || uploadingPlaceId !== null}>
             Добавить точку
           </Button>
         </Stack>

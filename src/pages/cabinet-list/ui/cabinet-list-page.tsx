@@ -10,69 +10,85 @@ import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Chip from '@mui/material/Chip'
+import CircularProgress from '@mui/material/CircularProgress'
 import IconButton from '@mui/material/IconButton'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import { useEffect, useState } from 'react'
-import { Link as RouterLink, useNavigate } from 'react-router-dom'
+import { Link as RouterLink, useLocation, useNavigate } from 'react-router-dom'
 import {
-  listActiveRuns,
-  listExcursions,
+  getGuideRunPayload,
   removeExcursion,
   startExcursion,
   stopExcursionRun,
   type Excursion,
-  type ExcursionRun,
 } from '@entities/excursion'
 import { signOut } from '@features/auth/model'
 import { formatDateTime } from '@shared/lib/format-date'
-import { PageLoading } from '@shared/ui/page-loading'
+import { PageLoading, usePageLoadingOverlay } from '@shared/ui/page-loading'
 import { PageShell } from '@shared/ui/page-shell'
-
-async function loadCabinetData(): Promise<{
-  excursions: Excursion[]
-  activeRuns: ExcursionRun[]
-}> {
-  const [excursions, activeRuns] = await Promise.all([listExcursions(), listActiveRuns()])
-  return { excursions, activeRuns }
-}
+import { useCabinetData } from '../model'
 
 export function CabinetListPage() {
   const navigate = useNavigate()
-  const [excursions, setExcursions] = useState<Excursion[]>([])
-  const [activeRuns, setActiveRuns] = useState<ExcursionRun[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
+  const location = useLocation()
+  const pageLoading = usePageLoadingOverlay()
+  const {
+    excursions,
+    activeRuns,
+    guidePayload,
+    ready,
+    error,
+    setError,
+    setActiveRuns,
+    setGuidePayload,
+    refresh,
+  } = useCabinetData()
   const [pendingId, setPendingId] = useState<string | null>(null)
+  const [savedFlash, setSavedFlash] = useState(() =>
+    Boolean((location.state as { saved?: boolean } | null)?.saved),
+  )
 
-  async function refresh() {
-    const data = await loadCabinetData()
-    setExcursions(data.excursions)
-    setActiveRuns(data.activeRuns)
-  }
-
+  // При каждом заходе на список — подтянуть свежие данные; ready уже true → без лоадера
   useEffect(() => {
     let cancelled = false
     void (async () => {
-      setLoading(true)
       setError(null)
       try {
-        const data = await loadCabinetData()
-        if (cancelled) return
-        setExcursions(data.excursions)
-        setActiveRuns(data.activeRuns)
+        await refresh()
       } catch (e) {
         if (!cancelled) {
           setError(e instanceof Error ? e.message : 'Не удалось загрузить данные')
         }
-      } finally {
-        if (!cancelled) setLoading(false)
       }
     })()
     return () => {
       cancelled = true
     }
+    // только mount списка (layout держит стейт)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  // Прогрев экрана гида, пока смотрим список с active-сессией
+  useEffect(() => {
+    const live = activeRuns[0]
+    if (!ready || !live) return
+    if (guidePayload?.run.id === live.id) return
+    let cancelled = false
+    void getGuideRunPayload(live.id).then(payload => {
+      if (!cancelled && payload) setGuidePayload(payload)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [ready, activeRuns, guidePayload?.run.id, setGuidePayload])
+
+  useEffect(() => {
+    if (!savedFlash) return
+    navigate(location.pathname, { replace: true, state: null })
+    const timer = window.setTimeout(() => setSavedFlash(false), 3000)
+    return () => window.clearTimeout(timer)
+  }, [savedFlash, location.pathname, navigate])
 
   function handleCreate() {
     navigate('/cabinet/excursions/new')
@@ -98,14 +114,15 @@ export function CabinetListPage() {
   }
 
   async function handleStart(excursion: Excursion) {
-    setPendingId(excursion.id)
+    pageLoading.show()
     setError(null)
     try {
       const run = await startExcursion(excursion.id)
-      navigate(`/cabinet/runs/${run.id}`)
+      setActiveRuns([run])
+      navigate(`/cabinet/runs/${run.id}`, { state: { keepLoading: true } })
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Не удалось запустить')
-      setPendingId(null)
+      pageLoading.hide()
     }
   }
 
@@ -114,6 +131,7 @@ export function CabinetListPage() {
     setError(null)
     try {
       await stopExcursionRun(runId)
+      setGuidePayload(null)
       await refresh()
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Не удалось остановить')
@@ -126,7 +144,7 @@ export function CabinetListPage() {
   const liveRun = activeRuns[0] ?? null
   const visibleExcursions = liveRun ? excursions.filter(excursion => excursion.id === liveRun.excursionId) : excursions
 
-  if (loading) {
+  if (!ready) {
     return <PageLoading />
   }
 
@@ -155,6 +173,11 @@ export function CabinetListPage() {
               </IconButton>
             </Stack>
           </Stack>
+          {savedFlash ? (
+            <Alert severity='success' sx={{ mt: 2 }} onClose={() => setSavedFlash(false)}>
+              Сохранено
+            </Alert>
+          ) : null}
           {error ? (
             <Alert severity='error' sx={{ mt: 2 }}>
               {error}
@@ -166,15 +189,22 @@ export function CabinetListPage() {
       <Stack spacing={1}>
         {visibleExcursions.map(excursion => {
           const isRunning = Boolean(liveRun && liveRun.excursionId === excursion.id)
+          const stopping = Boolean(liveRun && pendingId === liveRun.id)
 
           return (
             <Box
               key={excursion.id}
+              onClick={
+                isRunning && liveRun && !stopping
+                  ? () => navigate(`/cabinet/runs/${liveRun.id}`)
+                  : undefined
+              }
               sx={{
                 p: { xs: 1, md: 2 },
                 borderRadius: 1,
                 border: '1px solid',
                 borderColor: isRunning ? 'primary.main' : 'divider',
+                cursor: isRunning && !stopping ? 'pointer' : undefined,
               }}
             >
               <Stack
@@ -204,24 +234,31 @@ export function CabinetListPage() {
                     {formatDateTime(excursion.updatedAt)}
                   </Typography>
                 </Box>
-                <Stack direction='row' spacing={1} useFlexGap sx={{ flexWrap: 'wrap', alignItems: 'center' }}>
+                <Stack
+                  direction='row'
+                  spacing={1}
+                  useFlexGap
+                  sx={{ flexWrap: 'wrap', alignItems: 'center' }}
+                  onClick={event => event.stopPropagation()}
+                >
                   {isRunning && liveRun ? (
                     <>
                       <Button
                         variant='contained'
                         component={RouterLink}
                         to={`/cabinet/runs/${liveRun.id}`}
+                        disabled={stopping}
                         aria-label='Экран гида'
                       >
                         <PresentToAllOutlinedIcon />
                       </Button>
                       <Button
-                        disabled={pendingId === liveRun.id}
+                        disabled={stopping}
                         aria-label='Остановить'
                         variant='outlined'
                         onClick={() => void handleStop(liveRun.id)}
                       >
-                        <StopIcon />
+                        {stopping ? <CircularProgress size={18} color='inherit' /> : <StopIcon />}
                       </Button>
                     </>
                   ) : (
@@ -236,7 +273,6 @@ export function CabinetListPage() {
                       </Button>
                       <Button
                         variant='contained'
-                        disabled={pendingId === excursion.id}
                         aria-label='Запустить'
                         onClick={() => void handleStart(excursion)}
                       >

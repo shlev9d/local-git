@@ -4,6 +4,7 @@ import { useEffect } from 'react'
 import { disablePageZoom } from '@shared/lib/disable-page-zoom'
 import { enableStayInApp } from '@shared/lib/history-overlay'
 import { theme } from '@shared/config/theme'
+import { PageLoadingOverlayProvider } from '@shared/ui/page-loading'
 import { AppRoutes } from './routes'
 
 export function App() {
@@ -19,7 +20,9 @@ export function App() {
   return (
     <ThemeProvider theme={theme}>
       <CssBaseline />
-      <AppRoutes />
+      <PageLoadingOverlayProvider>
+        <AppRoutes />
+      </PageLoadingOverlayProvider>
     </ThemeProvider>
   )
 }

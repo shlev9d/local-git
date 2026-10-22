@@ -173,7 +173,7 @@ export function VisitorPage() {
   }, [runId, loading, message, run, now])
 
   if (loading) {
-    return <PageLoading label="Загрузка экскурсии…" />
+    return <PageLoading />
   }
 
   if (!runId || !excursion || !run || !isRunReviewable(run, now)) {

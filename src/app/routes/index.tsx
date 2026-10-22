@@ -7,7 +7,7 @@ import {
   RegisterPage,
   ResetPasswordPage,
 } from '@pages/auth'
-import { CabinetListPage } from '@pages/cabinet-list'
+import { CabinetLayout, CabinetListPage } from '@pages/cabinet-list'
 import { ExcursionEditorPage } from '@pages/excursion-editor'
 import { ExcursionStatsPage } from '@pages/excursion-stats'
 import { GuideRunPage } from '@pages/guide-run'
@@ -46,43 +46,22 @@ export function AppRoutes() {
           <Route path="/cabinet/login" element={<Navigate to="/auth/login" replace />} />
 
           <Route path="/e/:runId" element={<VisitorPage />} />
+
           <Route
             path="/cabinet"
             element={
               <RequireAuth>
-                <CabinetListPage />
+                <CabinetLayout />
               </RequireAuth>
             }
-          />
-          <Route
-            path="/cabinet/excursions/:id/stats"
-            element={
-              <RequireAuth>
-                <ExcursionStatsPage />
-              </RequireAuth>
-            }
-          />
-          <Route
-            path="/cabinet/excursions/:id/reports"
-            element={<RedirectReportsToStats />}
-          />
-          <Route
-            path="/cabinet/excursions/:id"
-            element={
-              <RequireAuth>
-                <ExcursionEditorPage />
-              </RequireAuth>
-            }
-          />
-          <Route
-            path="/cabinet/runs/:runId"
-            element={
-              <RequireAuth>
-                <GuideRunPage />
-              </RequireAuth>
-            }
-          />
-          <Route path="/cabinet/*" element={<Navigate to="/cabinet" replace />} />
+          >
+            <Route index element={<CabinetListPage />} />
+            <Route path="excursions/:id/stats" element={<ExcursionStatsPage />} />
+            <Route path="excursions/:id/reports" element={<RedirectReportsToStats />} />
+            <Route path="excursions/:id" element={<ExcursionEditorPage />} />
+            <Route path="runs/:runId" element={<GuideRunPage />} />
+            <Route path="*" element={<Navigate to="/cabinet" replace />} />
+          </Route>
         </Routes>
       </AuthProvider>
     </BrowserRouter>

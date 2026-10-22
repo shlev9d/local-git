@@ -259,7 +259,7 @@ export function PlaceEditorAccordion({
                         onClick={() => onOpenFilePicker()}
                         sx={{ alignSelf: 'center', width: { xs: '100%', sm: 'auto' } }}
                       >
-                        {uploading ? 'Сжатие…' : 'Добавить'}
+                        Добавить
                       </Button>
                     </Stack>
                     <Box>

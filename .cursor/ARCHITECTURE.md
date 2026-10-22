@@ -15,7 +15,7 @@ app → pages → widgets → features → entities → shared
 src/
   main.tsx                 # import from '@app/index'
   app/                     # ThemeProvider, routes
-  pages/                   # auth/*, cabinet-list, excursion-editor, excursion-stats, guide-run, visitor
+  pages/                   # auth/*, cabinet-list (+ layout/context), excursion-editor, excursion-stats, guide-run, visitor
   widgets/                 # excursion-viewer, place-section, side-menu, run-qr-panel, run-timeline-report
   features/                # auth, upload-image, submit-review (ui + lib review_ui state)
   entities/                # excursion, place
@@ -64,6 +64,7 @@ Aliases (как в Nemesis): только `@layer/*`.
 | Форма отзыва visitor | `@features/submit-review` |
 | Viewer / QR / timeline / SideMenu(+Layout, FAB-pr) | `@widgets/*` |
 | Экраны | `@pages/*` |
+| Кабинет: layout + стейт списка | `@pages/cabinet-list` (`CabinetLayout` / `useCabinetData`) |
 | Router / ThemeProvider | `@app` |
 | MUI theme | `@shared/config/theme` |
 | Клиент Supabase | `@shared/api/supabase` |
@@ -76,6 +77,6 @@ Aliases (как в Nemesis): только `@layer/*`.
 | FormLabel + OutlinedInput | `@shared/ui/form-input` |
 | FormLabel + Select | `@shared/ui/form-select` |
 | Каркас экрана 100dvh | `@shared/ui/page-shell` |
-| Центрированный лоадер | `@shared/ui/page-loading` |
+| Центрированный лоадер (+ оверлей поверх роутов) | `@shared/ui/page-loading` |
 
 Не создавать feature-фасады над entity (pass-through). Не плодить пустые `api/` / `providers/` без реального клиента.

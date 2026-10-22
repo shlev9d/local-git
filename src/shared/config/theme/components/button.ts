@@ -3,7 +3,7 @@ import { controlHeight as H } from '../sizes'
 
 export const buttonComponents: Components = {
   MuiButton: {
-    defaultProps: { size: 'small' },
+    defaultProps: { size: 'small', disableElevation: true },
     styleOverrides: {
       sizeSmall: {
         height: H.small,

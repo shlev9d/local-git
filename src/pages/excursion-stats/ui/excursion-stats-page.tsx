@@ -23,12 +23,8 @@ import { PageShell } from '@shared/ui/page-shell'
 import { RunTimelineReport } from '@widgets/run-timeline-report'
 
 function sessionDurationLabel(report: ExcursionRunReport): string {
-  const start =
-    report.events.find((e) => e.kind === 'started')?.occurredAt ??
-    report.run.startedAt
-  const end =
-    report.events.find((e) => e.kind === 'stopped')?.occurredAt ??
-    report.run.endsAt
+  const start = report.events.find(e => e.kind === 'started')?.occurredAt ?? report.run.startedAt
+  const end = report.events.find(e => e.kind === 'stopped')?.occurredAt ?? report.run.endsAt
   const ms = new Date(end).getTime() - new Date(start).getTime()
   if (!Number.isFinite(ms) || ms < 0) return ''
   const totalMin = Math.round(ms / 60_000)
@@ -58,10 +54,7 @@ export function ExcursionStatsPage() {
       setLoading(true)
       setError(null)
       try {
-        const [found, nextStats] = await Promise.all([
-          getExcursion(id),
-          getExcursionStats(id),
-        ])
+        const [found, nextStats] = await Promise.all([getExcursion(id), getExcursionStats(id)])
         if (cancelled) return
         if (!found) {
           setExcursion(null)
@@ -74,9 +67,7 @@ export function ExcursionStatsPage() {
         }
       } catch (e) {
         if (!cancelled) {
-          setError(
-            e instanceof Error ? e.message : 'Не удалось загрузить статистику',
-          )
+          setError(e instanceof Error ? e.message : 'Не удалось загрузить статистику')
         }
       } finally {
         if (!cancelled) setLoading(false)
@@ -94,43 +85,33 @@ export function ExcursionStatsPage() {
 
   if (error || !excursion || !stats) {
     return (
-      <PageShell maxWidth="sm">
-        <Alert severity="warning" sx={{ mb: 2 }}>
+      <PageShell maxWidth='sm'>
+        <Alert severity='warning' sx={{ mb: 2 }}>
           {error ?? 'Экскурсия не найдена.'}
         </Alert>
-        <Button component={RouterLink} to="/cabinet" startIcon={<ArrowBackIcon />}>
+        <Button component={RouterLink} to='/cabinet' startIcon={<ArrowBackIcon />}>
           В кабинет
         </Button>
       </PageShell>
     )
   }
 
-  const selected =
-    stats.reports.find((item) => item.run.id === selectedRunId) ?? null
+  const selected = stats.reports.find(item => item.run.id === selectedRunId) ?? null
 
   return (
     <PageShell
       header={
         <>
-          <Button
-            component={RouterLink}
-            to="/cabinet"
-            startIcon={<ArrowBackIcon />}
-            sx={{ mb: 2 }}
-          >
+          <Button component={RouterLink} to='/cabinet' startIcon={<ArrowBackIcon />} sx={{ mb: 2 }}>
             В кабинет
           </Button>
-          <Typography
-            variant="overline"
-            color="secondary.main"
-            sx={{ letterSpacing: '0.18em' }}
-          >
+          <Typography variant='overline' color='secondary.main' sx={{ letterSpacing: '0.18em' }}>
             Статистика
           </Typography>
-          <Typography variant="h3" component="h1" sx={{ mt: 0.5, mb: 1 }}>
+          <Typography variant='h3' component='h1' sx={{ mt: 0.5, mb: 1 }}>
             {excursion.title || 'Без названия'}
           </Typography>
-          <Typography variant="body2" color="text.secondary">
+          <Typography variant='body2' color='text.secondary'>
             Посетители, отзывы и таймлайны завершённых запусков.
           </Typography>
         </>
@@ -139,30 +120,28 @@ export function ExcursionStatsPage() {
     >
       <SummaryStrip stats={stats} />
 
-      <Typography variant="h5" component="h2" sx={{ mt: 4, mb: 2 }}>
+      <Typography variant='h5' component='h2' sx={{ mt: 4, mb: 2 }}>
         Отзывы
       </Typography>
       {stats.reviews.length === 0 ? (
-        <Typography color="text.secondary" sx={{ mb: 4 }}>
-          Пока нет отзывов. Посетители могут оценить экскурсию в меню или после
-          остановки сессии.
+        <Typography color='text.secondary' sx={{ mb: 4 }}>
+          Пока нет отзывов. Посетители могут оценить экскурсию в меню или после остановки сессии.
         </Typography>
       ) : (
         <Stack spacing={2} sx={{ mb: 4 }}>
-          {stats.reviews.map((review) => (
+          {stats.reviews.map(review => (
             <ReviewCard key={review.id} review={review} />
           ))}
         </Stack>
       )}
 
-      <Typography variant="h5" component="h2" sx={{ mb: 2 }}>
+      <Typography variant='h5' component='h2' sx={{ mb: 2 }}>
         Запуски
       </Typography>
 
       {stats.reports.length === 0 ? (
-        <Typography color="text.secondary">
-          Пока нет завершённых сессий. Запустите экскурсию и завершите её —
-          таймлайн появится здесь.
+        <Typography color='text.secondary'>
+          Пока нет завершённых сессий. Запустите экскурсию и завершите её — таймлайн появится здесь.
         </Typography>
       ) : (
         <Box
@@ -184,14 +163,14 @@ export function ExcursionStatsPage() {
               overflow: 'hidden',
             }}
           >
-            {stats.reports.map((item) => {
+            {stats.reports.map(item => {
               const selectedItem = item.run.id === selectedRunId
               const duration = sessionDurationLabel(item)
               return (
                 <Box
                   key={item.run.id}
-                  component="button"
-                  type="button"
+                  component='button'
+                  type='button'
                   onClick={() => setSelectedRunId(item.run.id)}
                   sx={{
                     all: 'unset',
@@ -203,17 +182,13 @@ export function ExcursionStatsPage() {
                     '&:hover': { bgcolor: 'action.hover' },
                   }}
                 >
-                  <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
+                  <Typography variant='subtitle2' sx={{ fontWeight: 600 }}>
                     {formatSessionTitle(item.run.startedAt)}
                   </Typography>
-                  <Typography variant="caption" color="text.secondary">
+                  <Typography variant='caption' color='text.secondary'>
                     {duration || 'сессия'}
-                    {item.visitorCount > 0
-                      ? ` · ${item.visitorCount} устр.`
-                      : ''}
-                    {item.events.length > 0
-                      ? ` · ${item.events.length} соб.`
-                      : ''}
+                    {item.visitorCount > 0 ? ` · ${item.visitorCount} устр.` : ''}
+                    {item.events.length > 0 ? ` · ${item.events.length} соб.` : ''}
                   </Typography>
                 </Box>
               )
@@ -231,23 +206,17 @@ export function ExcursionStatsPage() {
           >
             {selected ? (
               <>
-                <Typography variant="h6" component="h3" sx={{ mb: 0.5 }}>
+                <Typography variant='h6' component='h3' sx={{ mb: 0.5 }}>
                   {formatSessionTitle(selected.run.startedAt)}
                 </Typography>
-                <Typography
-                  variant="body2"
-                  color="text.secondary"
-                  sx={{ mb: 2 }}
-                >
+                <Typography variant='body2' color='text.secondary' sx={{ mb: 2 }}>
                   {sessionDurationLabel(selected) || 'Длительность неизвестна'}
-                  {selected.visitorCount > 0
-                    ? ` · ${selected.visitorCount} устройств`
-                    : ''}
+                  {selected.visitorCount > 0 ? ` · ${selected.visitorCount} устройств` : ''}
                 </Typography>
                 <RunTimelineReport events={selected.events} />
               </>
             ) : (
-              <Typography color="text.secondary">Выберите сессию слева.</Typography>
+              <Typography color='text.secondary'>Выберите сессию слева.</Typography>
             )}
           </Box>
         </Box>
@@ -265,45 +234,22 @@ function SummaryStrip({ stats }: { stats: ExcursionStats }) {
         gap: 2,
       }}
     >
+      <SummaryCell label='Уникальных устройств' value={String(stats.totalVisitors)} />
       <SummaryCell
-        label="Уникальных устройств"
-        value={String(stats.totalVisitors)}
-      />
-      <SummaryCell
-        label="Средняя оценка"
-        value={
-          stats.averageRating == null
-            ? '—'
-            : stats.averageRating.toFixed(1)
-        }
+        label='Средняя оценка'
+        value={stats.averageRating == null ? '—' : stats.averageRating.toFixed(1)}
         extra={
           stats.averageRating != null ? (
-            <Rating
-              value={stats.averageRating}
-              precision={0.5}
-              readOnly
-              sx={{ mt: 0.5 }}
-            />
+            <Rating value={stats.averageRating} precision={0.5} readOnly sx={{ mt: 0.5 }} />
           ) : null
         }
       />
-      <SummaryCell
-        label="Отзывов"
-        value={String(stats.reviews.length)}
-      />
+      <SummaryCell label='Отзывов' value={String(stats.reviews.length)} />
     </Box>
   )
 }
 
-function SummaryCell({
-  label,
-  value,
-  extra,
-}: {
-  label: string
-  value: string
-  extra?: ReactNode
-}) {
+function SummaryCell({ label, value, extra }: { label: string; value: string; extra?: ReactNode }) {
   return (
     <Box
       sx={{
@@ -315,10 +261,10 @@ function SummaryCell({
         py: 1.75,
       }}
     >
-      <Typography variant="caption" color="text.secondary">
+      <Typography variant='caption' color='text.secondary'>
         {label}
       </Typography>
-      <Typography variant="h4" component="p" sx={{ mt: 0.25, fontWeight: 600 }}>
+      <Typography variant='h4' component='p' sx={{ mt: 0.25, fontWeight: 600 }}>
         {value}
       </Typography>
       {extra}
@@ -338,22 +284,22 @@ function ReviewCard({ review }: { review: ExcursionReview }) {
         py: 1.75,
       }}
     >
-      <Stack direction="row" spacing={1} sx={{ mb: 0.5, alignItems: 'center' }}>
-        <StarRoundedIcon color="secondary" />
+      <Stack direction='row' spacing={1} sx={{ mb: 0.5, alignItems: 'center' }}>
+        <StarRoundedIcon color='secondary' />
         <Rating value={review.rating} precision={0.5} readOnly />
-        <Typography variant="body2" sx={{ fontWeight: 600 }}>
+        <Typography variant='body2' sx={{ fontWeight: 600 }}>
           {review.rating.toFixed(1)}
         </Typography>
-        <Typography variant="caption" color="text.secondary" sx={{ ml: 'auto' }}>
+        <Typography variant='caption' color='text.secondary' sx={{ ml: 'auto' }}>
           {formatDateTime(review.createdAt)}
         </Typography>
       </Stack>
       {review.comment ? (
-        <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap' }}>
+        <Typography variant='body2' sx={{ whiteSpace: 'pre-wrap' }}>
           {review.comment}
         </Typography>
       ) : (
-        <Typography variant="body2" color="text.secondary">
+        <Typography variant='body2' color='text.secondary'>
           Без комментария
         </Typography>
       )}

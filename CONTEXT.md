@@ -59,13 +59,13 @@ type Place = {
 
 ## UI / UX
 
-- Каркас экранов: `100dvh`, header/footer вне скролла, контент скроллится без полосы (`PageShell` / `PageLoading`).
+- Каркас экранов: `100dvh`, header/footer вне скролла, контент скроллится без полосы (`PageShell` / `PageLoading` без текста). Запуск → экран гида: один оверлей-лоадер (без remount). Кабинет: layout+context (список + payload гида) — возврат без полного лоадера.
 - Одна активная точка; низ — действия. Меню: desktop sticky, mobile FAB → Drawer.
 - Visitor: карта точки; гид: подсказки + QR + «Фото точки».
 - Fullscreen фото: pinch/zoom/rotate/pan; свайп при scale=1.
 - Зум страницы выкл.; оверлеи → `useHistoryOverlay` (назад закрывает слой); stay-in-app.
 - Тема: Inter; холодный сине-серый + тёплый акцент; controls 32/40/48, default `small`.
-- Редактор: accordion-точки, FormInput/FormSelect, Save/Cancel в footer.
+- Редактор: accordion-точки, FormInput/FormSelect, Save/Cancel в footer → список (+ «Сохранено»).
 
 ## Сознательно убрано
 

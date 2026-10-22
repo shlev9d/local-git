@@ -7,7 +7,7 @@ import IconButton from '@mui/material/IconButton'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import { useEffect, useRef, useState } from 'react'
-import { Link as RouterLink, useParams } from 'react-router-dom'
+import { Link as RouterLink, useLocation, useNavigate, useParams } from 'react-router-dom'
 import {
   getGuideRunPayload,
   isRunLive,
@@ -20,12 +20,13 @@ import {
   type RunTimelineEvent,
 } from '@entities/excursion'
 import { getSortedPlaces, usePlaceBrowser, warmExcursionImages } from '@entities/place/lib'
+import { useCabinetData } from '@pages/cabinet-list/model'
 import {
   formatClock,
   formatCompactDate,
   formatElapsed,
 } from '@shared/lib/format-date'
-import { PageLoading } from '@shared/ui/page-loading'
+import { PageLoading, usePageLoadingOverlay } from '@shared/ui/page-loading'
 import { PageShell } from '@shared/ui/page-shell'
 import { ImageViewer } from '@widgets/place-section'
 import { QrFullscreenDialog } from '@widgets/run-qr-panel'
@@ -39,9 +40,17 @@ import {
 
 export function GuideRunPage() {
   const { runId } = useParams<{ runId: string }>()
-  const [loading, setLoading] = useState(true)
-  const [excursion, setExcursion] = useState<Excursion | null>(null)
-  const [run, setRun] = useState<ExcursionRun | null>(null)
+  const location = useLocation()
+  const navigate = useNavigate()
+  const pageLoading = usePageLoadingOverlay()
+  const { guidePayload, setGuidePayload, setActiveRuns } = useCabinetData()
+  const keepLoadingRef = useRef(
+    Boolean((location.state as { keepLoading?: boolean } | null)?.keepLoading),
+  )
+  const cached = runId && guidePayload?.run.id === runId ? guidePayload : null
+  const [loading, setLoading] = useState(() => !cached)
+  const [excursion, setExcursion] = useState<Excursion | null>(() => cached?.excursion ?? null)
+  const [run, setRun] = useState<ExcursionRun | null>(() => cached?.run ?? null)
   const [error, setError] = useState<string | null>(null)
   const [stopping, setStopping] = useState(false)
   const [qrOpen, setQrOpen] = useState(false)
@@ -49,8 +58,15 @@ export function GuideRunPage() {
   const [nowMs, setNowMs] = useState(() => Date.now())
   const [report, setReport] = useState<RunTimelineEvent[] | null>(null)
   const [logging, setLogging] = useState(false)
-  const lastLoggedPlaceIdRef = useRef<string | null>(null)
+  const lastLoggedPlaceIdRef = useRef<string | null>(
+    cached?.run.currentPlaceId ?? null,
+  )
   const scrollRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!keepLoadingRef.current) return
+    navigate(location.pathname, { replace: true, state: null })
+  }, [location.pathname, navigate])
 
   const places = excursion ? getSortedPlaces(excursion.places) : []
   const beaconFocusId = run?.currentPlaceId ?? lastLoggedPlaceIdRef.current
@@ -77,29 +93,41 @@ export function GuideRunPage() {
     if (!runId) {
       setLoading(false)
       setError('Сессия не указана.')
+      if (keepLoadingRef.current) pageLoading.hide()
       return
     }
 
     let cancelled = false
     let unsubscribe = () => {}
     const abortWarm = new AbortController()
+    const hasCache = Boolean(guidePayload?.run.id === runId)
+
+    function finishLoading() {
+      if (cancelled) return
+      setLoading(false)
+      if (keepLoadingRef.current) pageLoading.hide()
+    }
 
     void (async () => {
-      setLoading(true)
-      setError(null)
-      setReport(null)
+      if (!hasCache) {
+        setLoading(true)
+        setError(null)
+        setReport(null)
+      }
       try {
         const payload = await getGuideRunPayload(runId)
         if (cancelled) return
         if (!payload) {
           setExcursion(null)
           setRun(null)
+          setGuidePayload(null)
           setError('Сессия не найдена, уже завершена или принадлежит другому гиду.')
-          setLoading(false)
+          finishLoading()
           return
         }
         setExcursion(payload.excursion)
         setRun(payload.run)
+        setGuidePayload(payload)
         const sorted = getSortedPlaces(payload.excursion.places)
         const startId =
           (payload.run.currentPlaceId && sorted.some(p => p.id === payload.run.currentPlaceId)
@@ -109,11 +137,14 @@ export function GuideRunPage() {
           ''
         lastLoggedPlaceIdRef.current = startId || null
 
-        await warmExcursionImages(sorted, startId || null, {
-          signal: abortWarm.signal,
-        })
-        if (cancelled) return
-        setLoading(false)
+        if (hasCache) {
+          finishLoading()
+          void warmExcursionImages(sorted, startId || null, { signal: abortWarm.signal })
+        } else {
+          await warmExcursionImages(sorted, startId || null, { signal: abortWarm.signal })
+          if (cancelled) return
+          finishLoading()
+        }
 
         unsubscribe = subscribeRun(runId, next => {
           if (cancelled) return
@@ -124,13 +155,14 @@ export function GuideRunPage() {
             }
           } else {
             setRun(next)
+            setGuidePayload(prev => (prev ? { ...prev, run: next } : prev))
             setError(null)
           }
         })
       } catch (e) {
         if (cancelled) return
         setError(e instanceof Error ? e.message : 'Не удалось открыть сессию')
-        setLoading(false)
+        finishLoading()
       }
     })()
 
@@ -183,6 +215,8 @@ export function GuideRunPage() {
       const timeline = await stopExcursionRun(run.id)
       setReport(timeline)
       setRun({ ...run, status: 'stopped', endsAt: new Date().toISOString() })
+      setGuidePayload(null)
+      setActiveRuns([])
       setError(null)
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Не удалось остановить')
@@ -192,7 +226,7 @@ export function GuideRunPage() {
   }
 
   if (loading) {
-    return <PageLoading label='Загрузка экскурсии…' />
+    return keepLoadingRef.current ? null : <PageLoading />
   }
 
   if (report) {

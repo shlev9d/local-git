@@ -36,7 +36,6 @@ function ExcursionEditorLoader({ id }: { id: string }) {
   const [excursion, setExcursion] = useState<Excursion | null>(null)
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState(false)
-  const [savedFlash, setSavedFlash] = useState(false)
 
   useEffect(() => {
     if (isNew) {
@@ -74,12 +73,6 @@ function ExcursionEditorLoader({ id }: { id: string }) {
     }
   }, [id, isNew])
 
-  useEffect(() => {
-    if (!savedFlash) return
-    const timer = window.setTimeout(() => setSavedFlash(false), 2000)
-    return () => window.clearTimeout(timer)
-  }, [savedFlash])
-
   if (loading) {
     return <PageLoading />
   }
@@ -92,13 +85,9 @@ function ExcursionEditorLoader({ id }: { id: string }) {
     <ExcursionForm
       excursion={excursion}
       setExcursion={setExcursion}
-      savedFlash={savedFlash}
       isNew={isNew}
-      onSaved={saved => {
-        setSavedFlash(true)
-        if (isNew) {
-          navigate(`/cabinet/excursions/${saved.id}`, { replace: true })
-        }
+      onSaved={() => {
+        navigate('/cabinet', { state: { saved: true } })
       }}
       onCancel={() => navigate('/cabinet')}
     />
