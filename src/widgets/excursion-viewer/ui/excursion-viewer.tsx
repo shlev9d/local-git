@@ -8,8 +8,7 @@ import { PageShell } from '@shared/ui/page-shell'
 import { PlaceSection } from '@widgets/place-section'
 import {
   countMobileFabs,
-  mobileFabClearancePb,
-  mobileFabClearancePr,
+  mobileRunFooterSx,
   SideMenu,
   SideMenuLayout,
 } from '@widgets/side-menu'
@@ -50,7 +49,8 @@ export function ExcursionViewer({ places, routeMapUrl, menuFooter, currentPlaceI
     <PageShell
       maxWidth="lg"
       contentRef={scrollRef}
-      contentSx={{ pb: { xs: mobileFabClearancePb(mobileFabCount), md: 0 } }}
+      sx={{ pb: { xs: 0, md: 3 } }}
+      footerSx={{ py: 1 }}
       header={
         active ? (
           <Typography
@@ -65,23 +65,16 @@ export function ExcursionViewer({ places, routeMapUrl, menuFooter, currentPlaceI
         ) : null
       }
       footer={
-        awayFromFocus ? (
-          <Stack
-            direction="row"
-            spacing={1.5}
-            sx={{
-              pr: { xs: mobileFabClearancePr(mobileFabCount), md: 0 },
-              alignItems: 'center',
-            }}
-          >
+        <Stack direction="row" spacing={1.5} sx={mobileRunFooterSx(mobileFabCount)}>
+          {awayFromFocus ? (
             <Button
               variant="outlined"
               onClick={() => resolvedFocusId && browsePlace(resolvedFocusId)}
             >
               К актуальной точке
             </Button>
-          </Stack>
-        ) : null
+          ) : null}
+        </Stack>
       }
     >
       <SideMenuLayout

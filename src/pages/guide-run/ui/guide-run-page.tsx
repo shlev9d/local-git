@@ -31,7 +31,7 @@ import { QrFullscreenDialog } from '@widgets/run-qr-panel'
 import { RunTimelineReport } from '@widgets/run-timeline-report'
 import {
   countMobileFabs,
-  mobileFabClearancePr,
+  mobileRunFooterSx,
   SideMenu,
   SideMenuLayout,
 } from '@widgets/side-menu'
@@ -263,6 +263,8 @@ export function GuideRunPage() {
       <PageShell
         maxWidth='lg'
         contentRef={scrollRef}
+        sx={{ pb: { xs: 0, md: 3 } }}
+        footerSx={{ py: 1 }}
         header={
           <>
             <Stack
@@ -326,15 +328,7 @@ export function GuideRunPage() {
           </>
         }
         footer={
-          <Stack
-            direction='row'
-            spacing={1.5}
-            sx={{
-              pr: { xs: mobileFabClearancePr(mobileFabCount), md: 0 },
-              minHeight: { xs: 40, md: 'auto' },
-              alignItems: 'center',
-            }}
-          >
+          <Stack direction='row' spacing={1.5} sx={mobileRunFooterSx(mobileFabCount)}>
             {awayFromFocus ? (
               <Button
                 variant='outlined'

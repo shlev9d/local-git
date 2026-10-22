@@ -15,6 +15,8 @@ export type PageShellProps = {
   contentGap?: number
   contentSx?: SystemStyleObject<Theme>
   footerSx?: SystemStyleObject<Theme>
+  /** sx контейнера (можно переопределить pt/pb и т.п.). */
+  sx?: SystemStyleObject<Theme>
 }
 
 /**
@@ -30,6 +32,7 @@ export function PageShell({
   contentGap,
   contentSx,
   footerSx,
+  sx,
 }: PageShellProps) {
   return (
     <Container
@@ -42,6 +45,7 @@ export function PageShell({
         pb: { xs: 2, md: 3 },
         overflow: 'hidden',
         boxSizing: 'border-box',
+        ...sx,
       }}
     >
       {header ? <Box sx={{ flexShrink: 0, minWidth: 0 }}>{header}</Box> : null}

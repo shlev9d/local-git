@@ -15,7 +15,7 @@ import Typography from '@mui/material/Typography'
 import { useState, type ReactNode } from 'react'
 import type { PlaceEntry } from '@entities/place/model'
 import { useHistoryOverlay } from '@shared/lib/history-overlay'
-import { SIDE_MENU_WIDTH_PX } from '../lib'
+import { MOBILE_FAB_BOTTOM_PX, MOBILE_FAB_INSET_PX, SIDE_MENU_WIDTH_PX } from '../lib'
 
 type Props = {
   places: PlaceEntry[]
@@ -254,8 +254,8 @@ export function SideMenu({
         sx={{
           display: { xs: 'flex', md: 'none' },
           position: 'fixed',
-          right: 16,
-          bottom: 16,
+          right: MOBILE_FAB_INSET_PX,
+          bottom: MOBILE_FAB_BOTTOM_PX,
           zIndex: t => t.zIndex.speedDial,
         }}
       >
