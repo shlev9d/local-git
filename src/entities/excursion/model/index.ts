@@ -36,5 +36,6 @@ export {
   stopExcursionRun,
   submitRunReview,
   subscribeRun,
+  subscribeVisitorRun,
   touchRunVisitor,
 } from './api'

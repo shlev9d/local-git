@@ -4,21 +4,18 @@ import {
   isRunLive,
   isRunReviewable,
   mapExcursionRunRow,
+  mapExcursionWithPlaces,
   mapRunEventRow,
 } from './mappers'
 import type {
   Excursion,
   ExcursionRun,
   ExcursionRunRow,
+  ExcursionWithPlacesRow,
   RunEventRow,
   RunTimelineEvent,
 } from './types'
-import {
-  asError,
-  getExcursionPublic,
-  getExcursionPublicMeta,
-  requireUserId,
-} from './api-shared'
+import { asError, requireUserId } from './api-shared'
 import { getExcursion } from './excursions-api'
 
 export async function listActiveRuns(): Promise<ExcursionRun[]> {
@@ -37,6 +34,7 @@ export async function listActiveRuns(): Promise<ExcursionRun[]> {
     .filter((run) => isRunLive(run))
 }
 
+/** Любой доступный по RLS run (visitor / live). Для кабинета гида — getOwnRun. */
 export async function getRun(runId: string): Promise<ExcursionRun | null> {
   const { data, error } = await supabase
     .from('excursion_runs')
@@ -48,13 +46,29 @@ export async function getRun(runId: string): Promise<ExcursionRun | null> {
   return data ? mapExcursionRunRow(data as ExcursionRunRow) : null
 }
 
+/** Запуск текущего гида. Чужие — всегда null. */
+export async function getOwnRun(runId: string): Promise<ExcursionRun | null> {
+  const ownerId = await requireUserId()
+  const { data, error } = await supabase
+    .from('excursion_runs')
+    .select('*')
+    .eq('id', runId)
+    .eq('owner_id', ownerId)
+    .maybeSingle()
+
+  if (error) asError(error)
+  return data ? mapExcursionRunRow(data as ExcursionRunRow) : null
+}
+
 export async function getActiveRunForExcursion(
   excursionId: string,
 ): Promise<ExcursionRun | null> {
+  const ownerId = await requireUserId()
   const { data, error } = await supabase
     .from('excursion_runs')
     .select('*')
     .eq('excursion_id', excursionId)
+    .eq('owner_id', ownerId)
     .eq('status', 'active')
     .gt('ends_at', new Date().toISOString())
     .order('started_at', { ascending: false })
@@ -170,10 +184,12 @@ export async function recordGuidePlaceArrival(
   runId: string,
   place: { id: string; title: string; index: number },
 ): Promise<void> {
+  const ownerId = await requireUserId()
   const { error: updateError } = await supabase
     .from('excursion_runs')
     .update({ current_place_id: place.id })
     .eq('id', runId)
+    .eq('owner_id', ownerId)
 
   if (updateError) asError(updateError)
 
@@ -189,6 +205,12 @@ export async function recordGuidePlaceArrival(
 export async function stopExcursionRun(
   runId: string,
 ): Promise<RunTimelineEvent[]> {
+  const ownerId = await requireUserId()
+  const own = await getOwnRun(runId)
+  if (!own) {
+    throw new Error('Сессия не найдена или принадлежит другому гиду')
+  }
+
   const endedAt = new Date().toISOString()
   await insertRunEvent({
     runId,
@@ -203,6 +225,7 @@ export async function stopExcursionRun(
       ends_at: endedAt,
     })
     .eq('id', runId)
+    .eq('owner_id', ownerId)
 
   if (error) asError(error)
   return listRunTimeline(runId)
@@ -216,31 +239,83 @@ export async function getExcursionForRun(
   return { run: session.run, excursion: session.excursion }
 }
 
-/** Visitor: live (с контентом) или 10 мин после конца (только отзыв). */
+type VisitorSessionRpc = {
+  live: boolean
+  run: ExcursionRunRow
+  excursion: {
+    id: string
+    title: string
+    duration_minutes: number
+    route_map_url: string
+    updated_at: string
+    places: unknown
+  }
+}
+
+/** Visitor: live (с контентом) или 10 мин после конца (только отзыв). Через RPC — без утечки чужих строк. */
 export async function getVisitorSession(
   runId: string,
 ): Promise<{ run: ExcursionRun; excursion: Excursion; live: boolean } | null> {
-  const run = await getRun(runId)
-  if (!run || !isRunReviewable(run)) return null
+  const { data, error } = await supabase.rpc('get_visitor_session', {
+    p_run_id: runId,
+  })
+  if (error) asError(error)
+  if (!data) return null
 
-  const live = isRunLive(run)
-  const excursion = live
-    ? await getExcursionPublic(run.excursionId)
-    : await getExcursionPublicMeta(run.excursionId)
+  const payload = data as VisitorSessionRpc
+  const run = mapExcursionRunRow(payload.run)
+  if (!isRunReviewable(run)) return null
 
-  if (!excursion) return null
+  const placesRaw = Array.isArray(payload.excursion.places)
+    ? payload.excursion.places
+    : []
 
-  return { run, excursion, live }
+  const excursion = mapExcursionWithPlaces({
+    id: payload.excursion.id,
+    title: payload.excursion.title,
+    duration_minutes: payload.excursion.duration_minutes,
+    route_map_url: payload.excursion.route_map_url ?? '',
+    updated_at: payload.excursion.updated_at,
+    places: placesRaw as ExcursionWithPlacesRow['places'],
+  })
+
+  return { run, excursion, live: Boolean(payload.live) && isRunLive(run) }
+}
+
+/** Poll статуса/маяка visitor без enumerate таблицы runs. */
+export function subscribeVisitorRun(
+  runId: string,
+  onChange: (run: ExcursionRun | null) => void,
+): () => void {
+  let cancelled = false
+
+  async function tick() {
+    if (cancelled) return
+    const { data, error } = await supabase.rpc('get_visitor_run', {
+      p_run_id: runId,
+    })
+    if (cancelled) return
+    if (error || !data) {
+      onChange(null)
+      return
+    }
+    onChange(mapExcursionRunRow(data as ExcursionRunRow))
+  }
+
+  void tick()
+  const timer = window.setInterval(() => void tick(), 2500)
+  return () => {
+    cancelled = true
+    window.clearInterval(timer)
+  }
 }
 
 /** Экран гида: свой live-run + экскурсия с подсказками. */
 export async function getGuideRunPayload(
   runId: string,
 ): Promise<{ run: ExcursionRun; excursion: Excursion } | null> {
-  const ownerId = await requireUserId()
-  const run = await getRun(runId)
-  if (!run || run.ownerId !== ownerId) return null
-  if (!isRunLive(run)) return null
+  const run = await getOwnRun(runId)
+  if (!run || !isRunLive(run)) return null
 
   const excursion = await getExcursion(run.excursionId)
   if (!excursion) return null

@@ -34,6 +34,7 @@ export {
   stopExcursionRun,
   submitRunReview,
   subscribeRun,
+  subscribeVisitorRun,
   touchRunVisitor,
 } from './model'
 export { createLocalDraft, visitorUrl } from './lib'

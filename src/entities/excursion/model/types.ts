@@ -17,6 +17,7 @@ export type ExcursionRunStatus = 'active' | 'stopped'
 export type ExcursionRun = {
   id: string
   excursionId: string
+  /** Пусто у visitor RPC (owner_id не отдаём). */
   ownerId: string
   excursionTitle: string
   status: ExcursionRunStatus
@@ -30,7 +31,7 @@ export type ExcursionRun = {
 export type ExcursionRunRow = {
   id: string
   excursion_id: string
-  owner_id: string
+  owner_id?: string
   excursion_title: string
   status: ExcursionRunStatus
   current_place_id: string | null
@@ -96,16 +97,16 @@ export type RunEventRow = {
 }
 
 export type PlaceImageRow = {
-  id: string
-  place_id: string
+  id?: string
+  place_id?: string
   sort_order: number
   url: string
   title: string
 }
 
 export type PlaceLinkRow = {
-  id: string
-  place_id: string
+  id?: string
+  place_id?: string
   sort_order: number
   title: string
   url: string
@@ -113,7 +114,7 @@ export type PlaceLinkRow = {
 
 export type PlaceRow = {
   id: string
-  excursion_id: string
+  excursion_id?: string
   sort_order: number
   title: string
   map_link: string
@@ -129,7 +130,7 @@ export type ExcursionWithPlacesRow = {
   title: string
   duration_minutes: number
   route_map_url: string
-  owner_id: string
+  owner_id?: string
   updated_at: string
   places?: PlaceRow[] | null
 }

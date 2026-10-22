@@ -14,9 +14,11 @@ import {
 } from './api-shared'
 
 export async function listExcursions(): Promise<Excursion[]> {
+  const ownerId = await requireUserId()
   const { data, error } = await supabase
     .from('excursions')
     .select('id, title, duration_minutes, updated_at, places(count)')
+    .eq('owner_id', ownerId)
     .order('updated_at', { ascending: false })
 
   if (error) asError(error)
@@ -35,20 +37,25 @@ export async function listExcursions(): Promise<Excursion[]> {
 
 /** Все экскурсии владельца с places / hints / images (для bootstrap кабинета). */
 export async function listExcursionsFull(): Promise<Excursion[]> {
+  const ownerId = await requireUserId()
   const { data, error } = await supabase
     .from('excursions')
     .select(EXCURSION_DETAIL_SELECT)
+    .eq('owner_id', ownerId)
     .order('updated_at', { ascending: false })
 
   if (error) asError(error)
   return (data ?? []).map(row => mapExcursionWithPlaces(row as unknown as ExcursionWithPlacesRow))
 }
 
+/** Экскурсия текущего гида (с подсказками). Чужие — всегда null. */
 export async function getExcursion(id: string): Promise<Excursion | null> {
+  const ownerId = await requireUserId()
   const { data, error } = await supabase
     .from('excursions')
     .select(EXCURSION_DETAIL_SELECT)
     .eq('id', id)
+    .eq('owner_id', ownerId)
     .maybeSingle()
 
   if (error) asError(error)
@@ -153,6 +160,7 @@ export async function saveExcursion(excursion: Excursion): Promise<Excursion> {
     .from('excursions')
     .select('id')
     .eq('id', excursion.id)
+    .eq('owner_id', ownerId)
     .maybeSingle()
 
   if (lookupError) asError(lookupError)
@@ -175,6 +183,7 @@ export async function saveExcursion(excursion: Excursion): Promise<Excursion> {
         route_map_url: excursion.routeMapUrl.trim(),
       })
       .eq('id', excursion.id)
+      .eq('owner_id', ownerId)
 
     if (metaError) asError(metaError)
   }
@@ -189,8 +198,13 @@ export async function saveExcursion(excursion: Excursion): Promise<Excursion> {
 }
 
 export async function removeExcursion(id: string): Promise<void> {
+  const ownerId = await requireUserId()
   await removeAllExcursionImages(id)
 
-  const { error } = await supabase.from('excursions').delete().eq('id', id)
+  const { error } = await supabase
+    .from('excursions')
+    .delete()
+    .eq('id', id)
+    .eq('owner_id', ownerId)
   if (error) asError(error)
 }

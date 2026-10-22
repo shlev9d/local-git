@@ -19,6 +19,7 @@ export {
   startExcursion,
   stopExcursionRun,
   subscribeRun,
+  subscribeVisitorRun,
 } from './runs-api'
 export {
   getExcursionStats,

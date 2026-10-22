@@ -11,6 +11,7 @@ import type {
   RunTimelineEvent,
 } from './types'
 import { asError, requireUserId } from './api-shared'
+import { getExcursion } from './excursions-api'
 
 async function countVisitorsByRunIds(
   runIds: string[],
@@ -95,6 +96,17 @@ export async function getExcursionStats(
   excursionId: string,
 ): Promise<ExcursionStats> {
   const ownerId = await requireUserId()
+  // Чужие экскурсии (live/reviewable по RLS) в статистику гида не пускаем
+  const own = await getExcursion(excursionId)
+  if (!own) {
+    return {
+      reports: [],
+      reviews: [],
+      totalVisitors: 0,
+      averageRating: null,
+    }
+  }
+
   const [reports, reviews] = await Promise.all([
     listExcursionReports(excursionId),
     listExcursionReviews(excursionId),

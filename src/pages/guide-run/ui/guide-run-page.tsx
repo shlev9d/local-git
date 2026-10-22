@@ -24,8 +24,10 @@ import {
   formatDateTimeRange,
   formatElapsed,
 } from '@shared/lib/format-date'
+import { isEmptyRichText } from '@shared/lib/rich-text'
 import { usePageLoadingOverlay } from '@shared/ui/page-loading'
 import { PageShell } from '@shared/ui/page-shell'
+import { RichTextView } from '@shared/ui/rich-text-view'
 import { ImageViewer } from '@widgets/place-section'
 import { QrFullscreenDialog } from '@widgets/run-qr-panel'
 import { RunTimelineReport } from '@widgets/run-timeline-report'
@@ -374,14 +376,12 @@ export function GuideRunPage() {
                 Точка {activeIndex >= 0 ? activeIndex + 1 : 1} - {active.place.title || 'Точка'}
               </Typography>
 
-              {active.place.hints.trim() ? (
-                <Typography variant='body1' sx={{ whiteSpace: 'pre-wrap', lineHeight: 1.7 }}>
-                  {active.place.hints}
-                </Typography>
-              ) : (
+              {isEmptyRichText(active.place.hints) ? (
                 <Typography variant='body2' color='text.secondary'>
                   Нет подсказок для этой точки. Добавьте их в редакторе.
                 </Typography>
+              ) : (
+                <RichTextView value={active.place.hints} />
               )}
             </Box>
           ) : (

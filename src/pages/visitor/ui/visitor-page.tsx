@@ -13,7 +13,7 @@ import {
   isRunLive,
   isRunReviewable,
   REVIEW_WINDOW_MS,
-  subscribeRun,
+  subscribeVisitorRun,
   touchRunVisitor,
   type Excursion,
   type ExcursionRun,
@@ -104,7 +104,7 @@ export function VisitorPage() {
           })
         }
 
-        unsubscribe = subscribeRun(runId, (next) => {
+        unsubscribe = subscribeVisitorRun(runId, (next) => {
           if (cancelled) return
           if (!next) {
             setExcursion(null)

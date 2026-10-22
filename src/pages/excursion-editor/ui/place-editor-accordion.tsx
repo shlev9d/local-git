@@ -19,6 +19,7 @@ import { assetUrl } from '@entities/place/lib'
 import type { Place, PlaceImage, UsefulLink } from '@entities/place/model'
 import { FormInput } from '@shared/ui/form-input'
 import { FormSelect } from '@shared/ui/form-select'
+import { RichTextInput } from '@shared/ui/rich-text-input'
 
 export type PlaceEditorAccordionProps = {
   place: Place
@@ -164,15 +165,14 @@ export function PlaceEditorAccordion({
                       minRows={3}
                       maxRows={10}
                     />
-                    <FormInput
+                    <RichTextInput
                       label='Подсказки гиду'
                       value={place.hints}
-                      onChange={e => onUpdatePlace({ hints: e.target.value })}
+                      onChange={hints => onUpdatePlace({ hints })}
                       fullWidth
-                      multiline
                       minRows={3}
                       maxRows={10}
-                      helperText='Видно только на экране гида при запуске'
+                      helperText='Видно только на экране гида при запуске. Можно выделить жирным, курсивом, подчёркиванием и фоном.'
                     />
                     <Box>
                       <Divider sx={{ mx: -1 }} />

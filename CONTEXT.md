@@ -34,7 +34,7 @@ type Place = {
   link: string // карта
   images: { link: string; title: string }[]
   description: string | null
-  hints: string // только гид
+  hints: string // только гид; HTML (b/i/u/mark) или plain text
   links: { id: number; title: string; link: string }[]
   sortOrder: number
 }
@@ -51,13 +51,14 @@ type Place = {
 ## Ограничения
 
 1. `gid.device_id` / review UI — не защита от накрутки.
-2. Залогиненный может читать чужой live run (нужно для `/e` под логином).
+2. Visitor `/e` — RPC `get_visitor_session` / `get_visitor_run` (без `owner_id` в ответе). Гид — только свои. Smoke: `node --env-file=.env scripts/verify-visitor-rls.mjs`.
 3. Нет Error Boundary / автотестов; Save не атомарный.
 4. Period на stats режет только список запусков.
 
 ## Статус (2026-10-22)
 
-К демо готовы ядро, layout, статистика, футер гид/visitor.
+К демо готовы ядро, layout, статистика, футер гид/visitor.  
+На `local-gid` применены миграции `011` + `012` (RLS / slim visitor RPC).
 
 **Дальше:**
 - изменить лого приложения и название
@@ -67,6 +68,9 @@ type Place = {
 ## История
 
 ### 2026-10-22
+- RLS: гид только своё; visitor RPC (`011` + slim `012` на проде); удалены `getExcursionPublic*`; smoke `scripts/verify-visitor-rls.mjs`.
+- Кабинет/гид API: фильтр `owner_id` на списках и мутациях.
+- Подсказки гиду: rich-text (жирный / курсив / подчёркивание / фон) в редакторе и на экране гида.
 - Футер гид/visitor унифицирован; noWrap названий; UI статистики; visitor review_ui cleanup; единый layout + warm медиа.
 
 ### 2026-10-21…09

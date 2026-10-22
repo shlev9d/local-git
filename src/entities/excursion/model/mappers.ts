@@ -15,7 +15,7 @@ export function mapExcursionRunRow(row: ExcursionRunRow): ExcursionRun {
   return {
     id: row.id,
     excursionId: row.excursion_id,
-    ownerId: row.owner_id,
+    ownerId: row.owner_id ?? '',
     excursionTitle: row.excursion_title,
     status: row.status,
     currentPlaceId: row.current_place_id ?? null,

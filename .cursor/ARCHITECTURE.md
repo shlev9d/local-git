@@ -21,8 +21,8 @@ src/
   entities/                # excursion, place
   shared/api/supabase      # createClient (Auth / later DB)
   shared/config/theme      # MUI theme (palette, sizes, components)
-  shared/lib/              # compress-image, preload-images, excursion-images, device-id, hide-scrollbar, disable-page-zoom, history-overlay, format-date
-  shared/ui/               # form-input, form-select, page-shell, page-loading
+  shared/lib/              # compress-image, preload-images, excursion-images, device-id, hide-scrollbar, disable-page-zoom, history-overlay, format-date, rich-text
+  shared/ui/               # form-input, form-select, rich-text-input, rich-text-view, page-shell, page-loading
 ```
 
 ## Каркас slice (эталон)
@@ -57,7 +57,7 @@ Aliases (как в Nemesis): только `@layer/*`.
 
 | Ответственность | Slice |
 |---|---|
-| CRUD + runs + reviews/visitors/stats + visitorUrl | `@entities/excursion` (model: `excursions-api` / `runs-api` / `reviews-api`) |
+| CRUD + runs + reviews/visitors/stats + visitorUrl | `@entities/excursion` (model: `excursions-api` / `runs-api` / `reviews-api`; visitor — RPC `get_visitor_session`) |
 | Типы/хелперы точки + `usePlaceBrowser` | `@entities/place` |
 | Логин / сессия / RequireAuth | `@features/auth` |
 | Файл → PlaceImage | `@features/upload-image` |
@@ -76,6 +76,9 @@ Aliases (как в Nemesis): только `@layer/*`.
 | ru-форматтеры дат | `@shared/lib/format-date` |
 | FormLabel + OutlinedInput | `@shared/ui/form-input` |
 | FormLabel + Select | `@shared/ui/form-select` |
+| Подсказки: sanitize / empty | `@shared/lib/rich-text` |
+| Rich-text поле (b/i/u/фон) | `@shared/ui/rich-text-input` |
+| Отображение rich-text | `@shared/ui/rich-text-view` |
 | Каркас экрана 100dvh | `@shared/ui/page-shell` |
 | Центрированный лоадер (+ оверлей поверх роутов) | `@shared/ui/page-loading` |
 
