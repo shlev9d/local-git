@@ -1,4 +1,3 @@
-import StarRoundedIcon from '@mui/icons-material/StarRounded'
 import Box from '@mui/material/Box'
 import Rating from '@mui/material/Rating'
 import Stack from '@mui/material/Stack'
