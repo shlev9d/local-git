@@ -25,7 +25,7 @@ export type ExcursionFormProps = {
   excursion: Excursion
   setExcursion: Dispatch<SetStateAction<Excursion | null>>
   isNew: boolean
-  onSaved: () => void
+  onSaved: (saved: Excursion) => void
   onCancel: () => void
 }
 
@@ -204,8 +204,8 @@ export function ExcursionForm({ excursion, setExcursion, isNew, onSaved, onCance
     try {
       const withRemoteImages = await commitPendingImages(excursion)
       setExcursion(withRemoteImages)
-      await saveExcursion(withRemoteImages)
-      onSaved()
+      const saved = await saveExcursion(withRemoteImages)
+      onSaved(saved)
     } catch (e) {
       setSaveError(e instanceof Error ? e.message : 'Не удалось сохранить экскурсию. Попробуйте ещё раз.')
     } finally {

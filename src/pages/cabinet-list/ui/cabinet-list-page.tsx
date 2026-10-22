@@ -16,16 +16,10 @@ import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import { useEffect, useState } from 'react'
 import { Link as RouterLink, useLocation, useNavigate } from 'react-router-dom'
-import {
-  getGuideRunPayload,
-  removeExcursion,
-  startExcursion,
-  stopExcursionRun,
-  type Excursion,
-} from '@entities/excursion'
+import { removeExcursion, startExcursion, stopExcursionRun, type Excursion } from '@entities/excursion'
 import { signOut } from '@features/auth/model'
 import { formatDateTime } from '@shared/lib/format-date'
-import { PageLoading, usePageLoadingOverlay } from '@shared/ui/page-loading'
+import { usePageLoadingOverlay } from '@shared/ui/page-loading'
 import { PageShell } from '@shared/ui/page-shell'
 import { useCabinetData } from '../model'
 
@@ -36,52 +30,16 @@ export function CabinetListPage() {
   const {
     excursions,
     activeRuns,
-    guidePayload,
-    ready,
     error,
     setError,
     setActiveRuns,
-    setGuidePayload,
+    removeExcursionLocal,
     refresh,
   } = useCabinetData()
   const [pendingId, setPendingId] = useState<string | null>(null)
   const [savedFlash, setSavedFlash] = useState(() =>
     Boolean((location.state as { saved?: boolean } | null)?.saved),
   )
-
-  // При каждом заходе на список — подтянуть свежие данные; ready уже true → без лоадера
-  useEffect(() => {
-    let cancelled = false
-    void (async () => {
-      setError(null)
-      try {
-        await refresh()
-      } catch (e) {
-        if (!cancelled) {
-          setError(e instanceof Error ? e.message : 'Не удалось загрузить данные')
-        }
-      }
-    })()
-    return () => {
-      cancelled = true
-    }
-    // только mount списка (layout держит стейт)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
-
-  // Прогрев экрана гида, пока смотрим список с active-сессией
-  useEffect(() => {
-    const live = activeRuns[0]
-    if (!ready || !live) return
-    if (guidePayload?.run.id === live.id) return
-    let cancelled = false
-    void getGuideRunPayload(live.id).then(payload => {
-      if (!cancelled && payload) setGuidePayload(payload)
-    })
-    return () => {
-      cancelled = true
-    }
-  }, [ready, activeRuns, guidePayload?.run.id, setGuidePayload])
 
   useEffect(() => {
     if (!savedFlash) return
@@ -105,7 +63,7 @@ export function CabinetListPage() {
     setError(null)
     try {
       await removeExcursion(excursion.id)
-      await refresh()
+      removeExcursionLocal(excursion.id)
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Не удалось удалить')
     } finally {
@@ -131,7 +89,7 @@ export function CabinetListPage() {
     setError(null)
     try {
       await stopExcursionRun(runId)
-      setGuidePayload(null)
+      setActiveRuns([])
       await refresh()
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Не удалось остановить')
@@ -140,13 +98,10 @@ export function CabinetListPage() {
     }
   }
 
-  // После правила «одна active на гида» — 0 или 1 live
   const liveRun = activeRuns[0] ?? null
-  const visibleExcursions = liveRun ? excursions.filter(excursion => excursion.id === liveRun.excursionId) : excursions
-
-  if (!ready) {
-    return <PageLoading />
-  }
+  const visibleExcursions = liveRun
+    ? excursions.filter(excursion => excursion.id === liveRun.excursionId)
+    : excursions
 
   return (
     <PageShell

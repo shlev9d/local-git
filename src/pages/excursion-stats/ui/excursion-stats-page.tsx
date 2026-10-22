@@ -7,18 +7,11 @@ import Divider from '@mui/material/Divider'
 import Rating from '@mui/material/Rating'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Link as RouterLink, useParams } from 'react-router-dom'
-import {
-  getExcursion,
-  getExcursionStats,
-  type Excursion,
-  type ExcursionReview,
-  type ExcursionRunReport,
-  type ExcursionStats,
-} from '@entities/excursion'
+import type { ExcursionReview, ExcursionRunReport, ExcursionStats } from '@entities/excursion'
+import { useCabinetData } from '@pages/cabinet-list/model'
 import { formatDateTime, formatSessionTitle } from '@shared/lib/format-date'
-import { PageLoading } from '@shared/ui/page-loading'
 import { PageShell } from '@shared/ui/page-shell'
 import { RunTimelineReport } from '@widgets/run-timeline-report'
 
@@ -36,58 +29,18 @@ function sessionDurationLabel(report: ExcursionRunReport): string {
 
 export function ExcursionStatsPage() {
   const { id } = useParams<{ id: string }>()
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-  const [excursion, setExcursion] = useState<Excursion | null>(null)
-  const [stats, setStats] = useState<ExcursionStats | null>(null)
-  const [selectedRunId, setSelectedRunId] = useState<string | null>(null)
+  const { excursions, statsById } = useCabinetData()
+  const excursion = id ? (excursions.find(item => item.id === id) ?? null) : null
+  const stats = id ? (statsById[id] ?? null) : null
+  const [selectedRunId, setSelectedRunId] = useState<string | null>(
+    () => stats?.reports[0]?.run.id ?? null,
+  )
 
-  useEffect(() => {
-    if (!id) {
-      setLoading(false)
-      setError('Экскурсия не указана.')
-      return
-    }
-
-    let cancelled = false
-    void (async () => {
-      setLoading(true)
-      setError(null)
-      try {
-        const [found, nextStats] = await Promise.all([getExcursion(id), getExcursionStats(id)])
-        if (cancelled) return
-        if (!found) {
-          setExcursion(null)
-          setStats(null)
-          setError('Экскурсия не найдена.')
-        } else {
-          setExcursion(found)
-          setStats(nextStats)
-          setSelectedRunId(nextStats.reports[0]?.run.id ?? null)
-        }
-      } catch (e) {
-        if (!cancelled) {
-          setError(e instanceof Error ? e.message : 'Не удалось загрузить статистику')
-        }
-      } finally {
-        if (!cancelled) setLoading(false)
-      }
-    })()
-
-    return () => {
-      cancelled = true
-    }
-  }, [id])
-
-  if (loading) {
-    return <PageLoading />
-  }
-
-  if (error || !excursion || !stats) {
+  if (!id || !excursion || !stats) {
     return (
       <PageShell maxWidth='sm'>
         <Alert severity='warning' sx={{ mb: 2 }}>
-          {error ?? 'Экскурсия не найдена.'}
+          {!id ? 'Экскурсия не указана.' : 'Экскурсия не найдена.'}
         </Alert>
         <Button component={RouterLink} to='/cabinet' startIcon={<ArrowBackIcon />}>
           В кабинет

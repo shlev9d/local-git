@@ -33,6 +33,17 @@ export async function listExcursions(): Promise<Excursion[]> {
   )
 }
 
+/** Все экскурсии владельца с places / hints / images (для bootstrap кабинета). */
+export async function listExcursionsFull(): Promise<Excursion[]> {
+  const { data, error } = await supabase
+    .from('excursions')
+    .select(EXCURSION_DETAIL_SELECT)
+    .order('updated_at', { ascending: false })
+
+  if (error) asError(error)
+  return (data ?? []).map(row => mapExcursionWithPlaces(row as unknown as ExcursionWithPlacesRow))
+}
+
 export async function getExcursion(id: string): Promise<Excursion | null> {
   const { data, error } = await supabase
     .from('excursions')

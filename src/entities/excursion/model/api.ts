@@ -1,7 +1,9 @@
 /** Barrel: публичный API entity без смены импортов снаружи. */
+export { bootstrapCabinet, type CabinetBootstrap } from './bootstrap-api'
 export {
   getExcursion,
   listExcursions,
+  listExcursionsFull,
   removeExcursion,
   saveExcursion,
 } from './excursions-api'

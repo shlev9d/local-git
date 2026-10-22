@@ -1,1 +1,1 @@
-export { CabinetDataProvider, useCabinetData, type GuidePayload } from './cabinet-data'
+export { CabinetDataProvider, useCabinetData } from './cabinet-data'

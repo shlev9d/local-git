@@ -1,4 +1,5 @@
 export type {
+  CabinetBootstrap,
   Excursion,
   ExcursionReview,
   ExcursionRun,
@@ -8,6 +9,7 @@ export type {
   RunTimelineEvent,
 } from './model'
 export {
+  bootstrapCabinet,
   formatTimelineLabel,
   getActiveRunForExcursion,
   getExcursion,
@@ -23,6 +25,7 @@ export {
   listExcursionReports,
   listExcursionReviews,
   listExcursions,
+  listExcursionsFull,
   listRunTimeline,
   recordGuidePlaceArrival,
   removeExcursion,

@@ -13,7 +13,9 @@ export {
   isRunReviewable,
   REVIEW_WINDOW_MS,
 } from './mappers'
+export type { CabinetBootstrap } from './api'
 export {
+  bootstrapCabinet,
   getActiveRunForExcursion,
   getExcursion,
   getExcursionForRun,
@@ -25,6 +27,7 @@ export {
   listExcursionReports,
   listExcursionReviews,
   listExcursions,
+  listExcursionsFull,
   listRunTimeline,
   recordGuidePlaceArrival,
   removeExcursion,

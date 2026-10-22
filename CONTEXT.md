@@ -59,7 +59,7 @@ type Place = {
 
 ## UI / UX
 
-- Каркас экранов: `100dvh`, header/footer вне скролла, контент скроллится без полосы (`PageShell` / `PageLoading` без текста). Запуск → экран гида: один оверлей-лоадер (без remount). Кабинет: layout+context (список + payload гида) — возврат без полного лоадера.
+- Каркас экранов: `100dvh`, header/footer вне скролла, контент скроллится без полосы (`PageShell` / `PageLoading` без текста). Кабинет: один bootstrap в layout-context (полные экскурсии + stats + active runs) — переходы без лоадеров; запуск → оверлей только на warm.
 - Одна активная точка; низ — действия. Меню: desktop sticky, mobile FAB → Drawer.
 - Visitor: карта точки; гид: подсказки + QR + «Фото точки».
 - Fullscreen фото: pinch/zoom/rotate/pan; свайп при scale=1.
