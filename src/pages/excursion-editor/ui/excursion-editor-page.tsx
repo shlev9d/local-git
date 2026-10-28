@@ -6,6 +6,7 @@ import { Link as RouterLink, useNavigate, useParams } from 'react-router-dom'
 import { createLocalDraft } from '@entities/excursion/lib'
 import type { Excursion } from '@entities/excursion/model'
 import { useCabinetData } from '@pages/cabinet-list/model'
+import { paths } from '@shared/routing/paths'
 import { PageShell } from '@shared/ui/page-shell'
 import { ExcursionForm } from './excursion-form'
 
@@ -23,7 +24,7 @@ function MissingExcursion() {
       <Alert severity='warning' sx={{ mb: 2 }}>
         Экскурсия не найдена.
       </Alert>
-      <Button component={RouterLink} to='/cabinet' startIcon={<ArrowBackIcon />}>
+      <Button component={RouterLink} to={paths.cabinet.root.url()} startIcon={<ArrowBackIcon />}>
         К списку
       </Button>
     </PageShell>
@@ -51,9 +52,9 @@ function ExcursionEditorBody({ id }: { id: string }) {
       isNew={isNew}
       onSaved={saved => {
         upsertExcursion(saved)
-        navigate('/cabinet', { state: { saved: true } })
+        navigate(paths.cabinet.root.url(), { state: { saved: true } })
       }}
-      onCancel={() => navigate('/cabinet')}
+      onCancel={() => navigate(paths.cabinet.root.url())}
     />
   )
 }

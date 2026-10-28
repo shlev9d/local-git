@@ -19,6 +19,7 @@ import { Link as RouterLink, useLocation, useNavigate } from 'react-router-dom'
 import { removeExcursion, startExcursion, stopExcursionRun, type Excursion } from '@entities/excursion'
 import { signOut } from '@features/auth/model'
 import { formatDateTime, formatDateTimeRange } from '@shared/lib/format-date'
+import { paths } from '@shared/routing/paths'
 import { usePageLoadingOverlay } from '@shared/ui/page-loading'
 import { PageShell } from '@shared/ui/page-shell'
 import { useCabinetData } from '../model'
@@ -49,12 +50,12 @@ export function CabinetListPage() {
   }, [savedFlash, location.pathname, navigate])
 
   function handleCreate() {
-    navigate('/cabinet/excursions/new')
+    navigate(paths.cabinet.excursions.new.url())
   }
 
   async function handleLogout() {
     await signOut()
-    navigate('/auth/login', { replace: true })
+    navigate(paths.auth.login.url(), { replace: true })
   }
 
   async function handleDelete(excursion: Excursion) {
@@ -77,7 +78,7 @@ export function CabinetListPage() {
     try {
       const run = await startExcursion(excursion.id)
       setActiveRuns([run])
-      navigate(`/cabinet/runs/${run.id}`, { state: { keepLoading: true } })
+      navigate(paths.cabinet.runs.live.url({ runId: run.id }), { state: { keepLoading: true } })
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Не удалось запустить')
       pageLoading.hide()
@@ -151,7 +152,7 @@ export function CabinetListPage() {
               key={excursion.id}
               onClick={
                 isRunning && liveRun && !stopping
-                  ? () => navigate(`/cabinet/runs/${liveRun.id}`)
+                  ? () => navigate(paths.cabinet.runs.live.url({ runId: liveRun.id }))
                   : undefined
               }
               sx={{
@@ -211,7 +212,7 @@ export function CabinetListPage() {
                       <Button
                         variant='contained'
                         component={RouterLink}
-                        to={`/cabinet/runs/${liveRun.id}`}
+                        to={paths.cabinet.runs.live.url({ runId: liveRun.id })}
                         disabled={stopping}
                         aria-label='Экран гида'
                       >
@@ -231,7 +232,7 @@ export function CabinetListPage() {
                       <Button
                         variant='contained'
                         component={RouterLink}
-                        to={`/cabinet/excursions/${excursion.id}`}
+                        to={paths.cabinet.excursions.edit.url({ id: excursion.id })}
                         aria-label='Редактировать'
                       >
                         <EditOutlinedIcon />
@@ -245,7 +246,7 @@ export function CabinetListPage() {
                       </Button>
                       <Button
                         component={RouterLink}
-                        to={`/cabinet/excursions/${excursion.id}/stats`}
+                        to={paths.cabinet.excursions.stats.root.url({ id: excursion.id })}
                         aria-label='Статистика'
                         variant='outlined'
                       >

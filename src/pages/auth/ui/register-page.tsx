@@ -4,26 +4,17 @@ import Link from '@mui/material/Link'
 import Stack from '@mui/material/Stack'
 import TextField from '@mui/material/TextField'
 import { useState, type FormEvent } from 'react'
-import { Link as RouterLink, Navigate, useNavigate } from 'react-router-dom'
-import { AuthShell, signUpWithEmail, useAuthSession } from '@features/auth'
-import { PageLoading } from '@shared/ui/page-loading'
+import { Link as RouterLink, useNavigate } from 'react-router-dom'
+import { AuthShell, signUpWithEmail } from '@features/auth'
+import { paths } from '@shared/routing/paths'
 
 export function RegisterPage() {
   const navigate = useNavigate()
-  const { session, ready } = useAuthSession()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [passwordConfirm, setPasswordConfirm] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
-
-  if (!ready) {
-    return <PageLoading />
-  }
-
-  if (session) {
-    return <Navigate to='/cabinet' replace />
-  }
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
@@ -57,7 +48,7 @@ export function RegisterPage() {
       return
     }
 
-    navigate('/cabinet', { replace: true })
+    navigate(paths.cabinet.root.url(), { replace: true })
   }
 
   return (
@@ -99,7 +90,7 @@ export function RegisterPage() {
           {pending ? 'Создаём…' : 'Зарегистрироваться'}
         </Button>
 
-        <Link component={RouterLink} to='/auth/login' variant='body2' sx={{ pt: 2 }}>
+        <Link component={RouterLink} to={paths.auth.login.url()} variant='body2' sx={{ pt: 2 }}>
           Уже есть аккаунт?
         </Link>
       </Stack>

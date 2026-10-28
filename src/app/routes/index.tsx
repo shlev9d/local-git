@@ -1,77 +1,11 @@
-import { BrowserRouter, Navigate, Route, Routes, useParams } from 'react-router-dom'
-import { AuthProvider, RequireAuth } from '@features/auth'
-import {
-  AuthCallbackPage,
-  ForgotPasswordPage,
-  LoginPage,
-  RegisterPage,
-  ResetPasswordPage,
-} from '@pages/auth'
-import { CabinetLayout, CabinetListPage } from '@pages/cabinet-list'
-import { ExcursionEditorPage } from '@pages/excursion-editor'
-import {
-  ChronologyStatsPage,
-  ExcursionStatsPage,
-  ReviewsStatsPage,
-  RunStatsPage,
-} from '@pages/excursion-stats'
-import { GuideRunPage } from '@pages/guide-run'
-import { VisitorPage } from '@pages/visitor'
-
-function RedirectReportsToStats() {
-  const { id } = useParams<{ id: string }>()
-  return <Navigate to={`/cabinet/excursions/${id}/stats`} replace />
-}
+import { RouterProvider } from 'react-router-dom'
+import { AuthProvider } from '@features/auth'
+import { appRouter } from './router'
 
 export function AppRoutes() {
   return (
-    <BrowserRouter>
-      <AuthProvider>
-        <Routes>
-          <Route path="/" element={<Navigate to="/auth/login" replace />} />
-          <Route path="/auth/login" element={<LoginPage />} />
-          <Route path="/auth/register" element={<RegisterPage />} />
-          <Route
-            path="/auth/forgot-password"
-            element={<ForgotPasswordPage />}
-          />
-          <Route path="/auth/reset-password" element={<ResetPasswordPage />} />
-          <Route path="/auth/callback" element={<AuthCallbackPage />} />
-
-          {/* старые URL */}
-          <Route path="/register" element={<Navigate to="/auth/register" replace />} />
-          <Route
-            path="/forgot-password"
-            element={<Navigate to="/auth/forgot-password" replace />}
-          />
-          <Route
-            path="/reset-password"
-            element={<Navigate to="/auth/reset-password" replace />}
-          />
-          <Route path="/cabinet/login" element={<Navigate to="/auth/login" replace />} />
-
-          <Route path="/e/:runId" element={<VisitorPage />} />
-
-          <Route
-            path="/cabinet"
-            element={
-              <RequireAuth>
-                <CabinetLayout />
-              </RequireAuth>
-            }
-          >
-            <Route index element={<CabinetListPage />} />
-            <Route path="excursions/:id/stats/reviews" element={<ReviewsStatsPage />} />
-            <Route path="excursions/:id/stats/chronology" element={<ChronologyStatsPage />} />
-            <Route path="excursions/:id/stats/:runId" element={<RunStatsPage />} />
-            <Route path="excursions/:id/stats" element={<ExcursionStatsPage />} />
-            <Route path="excursions/:id/reports" element={<RedirectReportsToStats />} />
-            <Route path="excursions/:id" element={<ExcursionEditorPage />} />
-            <Route path="runs/:runId" element={<GuideRunPage />} />
-            <Route path="*" element={<Navigate to="/cabinet" replace />} />
-          </Route>
-        </Routes>
-      </AuthProvider>
-    </BrowserRouter>
+    <AuthProvider>
+      <RouterProvider router={appRouter} />
+    </AuthProvider>
   )
 }

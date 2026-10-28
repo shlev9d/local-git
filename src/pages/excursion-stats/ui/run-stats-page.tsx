@@ -15,6 +15,7 @@ import { useCabinetData } from '@pages/cabinet-list/model'
 import { formatDateTimeRange } from '@shared/lib/format-date'
 import { PageShell } from '@shared/ui/page-shell'
 import { RunTimelineReport } from '@widgets/run-timeline-report'
+import { statsListBackUrl, type StatsLocationState } from '../lib'
 import { ReviewCard } from './review-card'
 
 function sessionBounds(report: ExcursionRunReport): { start: string; end: string } {
@@ -36,12 +37,8 @@ export function RunStatsPage() {
   const stats = id ? (statsById[id] ?? null) : null
   const report = stats && runId ? (stats.reports.find(item => item.run.id === runId) ?? null) : null
   const reviews = stats && runId ? stats.reviews.filter(item => item.runId === runId) : []
-  const statsSearch = (location.state as { statsSearch?: string } | null)?.statsSearch
-  const backTo = id
-    ? statsSearch
-      ? `/cabinet/excursions/${id}/stats?${statsSearch}`
-      : `/cabinet/excursions/${id}/stats`
-    : '/cabinet'
+  const statsQuery = (location.state as StatsLocationState | null)?.statsQuery
+  const backTo = statsListBackUrl(id, statsQuery)
 
   if (!id || !runId || !excursion || !stats || !report) {
     return (

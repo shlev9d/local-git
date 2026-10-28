@@ -9,8 +9,12 @@ import { getSortedPlaces } from '@entities/place/lib'
 import { useCabinetData } from '@pages/cabinet-list/model'
 import { formatDuration } from '@shared/lib/format-date'
 import { PageShell } from '@shared/ui/page-shell'
-import { buildPlaceDwellStats } from '../lib'
-import type { PlaceDwellStat } from '../lib'
+import {
+  buildPlaceDwellStats,
+  statsListBackUrl,
+  type PlaceDwellStat,
+  type StatsLocationState,
+} from '../lib'
 
 export function ChronologyStatsPage() {
   const { id } = useParams<{ id: string }>()
@@ -18,12 +22,8 @@ export function ChronologyStatsPage() {
   const { excursions, statsById } = useCabinetData()
   const excursion = id ? (excursions.find(item => item.id === id) ?? null) : null
   const stats = id ? (statsById[id] ?? null) : null
-  const statsSearch = (location.state as { statsSearch?: string } | null)?.statsSearch
-  const backTo = id
-    ? statsSearch
-      ? `/cabinet/excursions/${id}/stats?${statsSearch}`
-      : `/cabinet/excursions/${id}/stats`
-    : '/cabinet'
+  const statsQuery = (location.state as StatsLocationState | null)?.statsQuery
+  const backTo = statsListBackUrl(id, statsQuery)
 
   if (!id || !excursion || !stats) {
     return (

@@ -6,6 +6,7 @@ import TextField from '@mui/material/TextField'
 import { useState, type FormEvent } from 'react'
 import { Link as RouterLink } from 'react-router-dom'
 import { AuthShell, requestPasswordReset } from '@features/auth'
+import { paths } from '@shared/routing/paths'
 
 export function ForgotPasswordPage() {
   const [email, setEmail] = useState('')
@@ -52,7 +53,7 @@ export function ForgotPasswordPage() {
           </Button>
         ) : null}
 
-        <Link component={RouterLink} to='/auth/login' variant='body2' sx={{ pt: 2 }}>
+        <Link component={RouterLink} to={paths.auth.login.url()} variant='body2' sx={{ pt: 2 }}>
           Назад ко входу
         </Link>
       </Stack>

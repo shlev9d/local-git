@@ -1,9 +1,6 @@
 import { supabase } from '@shared/api/supabase'
+import { paths } from '@shared/routing/paths'
 import { getAuthErrorMessage } from './errors'
-
-function appOrigin(): string {
-  return window.location.origin
-}
 
 export async function signInWithEmail(
   email: string,
@@ -40,7 +37,7 @@ export async function requestPasswordReset(
   email: string,
 ): Promise<{ error: string | null }> {
   const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-    redirectTo: `${appOrigin()}/auth/reset-password`,
+    redirectTo: paths.auth.resetPassword.absoluteUrl(),
   })
   return { error: error ? getAuthErrorMessage(error) : null }
 }

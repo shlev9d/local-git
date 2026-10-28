@@ -14,13 +14,14 @@ app → pages → widgets → features → entities → shared
 ```
 src/
   main.tsx                 # import from '@app/index'
-  app/                     # ThemeProvider, routes
+  app/                     # ThemeProvider, createBrowserRouter (auth, cabinet, visitor, legacy, 404/error)
   pages/                   # auth/*, cabinet-list (+ layout bootstrap), excursion-editor, excursion-stats, guide-run, visitor
   widgets/                 # excursion-viewer, place-section, side-menu, run-qr-panel, run-timeline-report
   features/                # auth, upload-image, submit-review (ui + lib review_ui state)
   entities/                # excursion, place
   shared/api/supabase      # createClient (Auth / later DB)
   shared/config/theme      # MUI theme (palette, sizes, components)
+  shared/routing/          # AppRoute + nested paths (auth/cabinet/visitor/home/legacy)
   shared/lib/              # compress-image, preload-images, excursion-images, device-id, hide-scrollbar, disable-page-zoom, history-overlay, format-date, rich-text
   shared/ui/               # form-input, form-select, rich-text-input, rich-text-view, page-shell, page-loading
 ```
@@ -59,7 +60,10 @@ Aliases (как в Nemesis): только `@layer/*`.
 |---|---|
 | CRUD + runs + reviews/visitors/stats + visitorUrl | `@entities/excursion` (model: `excursions-api` / `runs-api` / `reviews-api`; visitor — RPC `get_visitor_session`) |
 | Типы/хелперы точки + `usePlaceBrowser` | `@entities/place` |
-| Логин / сессия / RequireAuth | `@features/auth` |
+| Логин / сессия (`AuthProvider`, `useAuth`) / RequireAuth / RequireGuest | `@features/auth` |
+| Сборка маршрутов (`createBrowserRouter`, 404 / errorElement) | `@app` → `routes/` |
+| Константы путей (`paths.cabinet.excursions.stats…`) | `@shared/routing/paths` |
+| Post-login redirect из `state.from` | `@shared/routing/lib` |
 | Файл → PlaceImage | `@features/upload-image` |
 | Форма отзыва visitor | `@features/submit-review` |
 | Viewer / QR / timeline / SideMenu(+Layout, FAB-pr) | `@widgets/*` |

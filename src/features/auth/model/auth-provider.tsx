@@ -2,14 +2,14 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 import type { Session, User } from '@supabase/supabase-js'
 import { supabase } from '@shared/api/supabase'
 
-type AuthSessionValue = {
+type AuthValue = {
   session: Session | null
   user: User | null
   /** false, пока не прочитали первую сессию */
   ready: boolean
 }
 
-const AuthSessionContext = createContext<AuthSessionValue | null>(null)
+const AuthContext = createContext<AuthValue | null>(null)
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null)
@@ -53,7 +53,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   return (
-    <AuthSessionContext.Provider
+    <AuthContext.Provider
       value={{
         session,
         user: session?.user ?? null,
@@ -61,14 +61,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }}
     >
       {children}
-    </AuthSessionContext.Provider>
+    </AuthContext.Provider>
   )
 }
 
-export function useAuthSession(): AuthSessionValue {
-  const value = useContext(AuthSessionContext)
+export function useAuth(): AuthValue {
+  const value = useContext(AuthContext)
   if (!value) {
-    throw new Error('useAuthSession must be used within AuthProvider')
+    throw new Error('useAuth must be used within AuthProvider')
   }
   return value
 }

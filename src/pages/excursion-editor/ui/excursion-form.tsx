@@ -19,6 +19,7 @@ import { saveExcursion, type Excursion } from '@entities/excursion/model'
 import { createEmptyPlace, getSortedPlaces, nextPlaceId, nextSortOrder } from '@entities/place/lib'
 import type { Place, PlaceImage, UsefulLink } from '@entities/place/model'
 import { commitPendingImages, filesToPlaceImages } from '@features/upload-image/model'
+import { paths } from '@shared/routing/paths'
 import { FormInput } from '@shared/ui/form-input'
 import { PageShell } from '@shared/ui/page-shell'
 import { PlaceEditorAccordion } from './place-editor-accordion'
@@ -263,7 +264,7 @@ export function ExcursionForm({ excursion, setExcursion, isNew, onSaved, onCance
         <Stack spacing={1} direction='row'>
           <Button
             component={RouterLink}
-            to='/cabinet'
+            to={paths.cabinet.root.url()}
             disabled={saving}
             sx={{ alignSelf: 'flex-start' }}
             variant='outlined'

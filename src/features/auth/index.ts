@@ -7,6 +7,6 @@ export {
   signOut,
   signUpWithEmail,
   updatePassword,
-  useAuthSession,
+  useAuth,
 } from './model'
-export { AuthShell, RequireAuth } from './ui'
+export { AuthShell, RequireAuth, RequireGuest } from './ui'

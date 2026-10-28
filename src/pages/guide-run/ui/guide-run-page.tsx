@@ -25,6 +25,7 @@ import {
   formatElapsed,
 } from '@shared/lib/format-date'
 import { isEmptyRichText } from '@shared/lib/rich-text'
+import { paths } from '@shared/routing/paths'
 import { usePageLoadingOverlay } from '@shared/ui/page-loading'
 import { PageShell } from '@shared/ui/page-shell'
 import { RichTextView } from '@shared/ui/rich-text-view'
@@ -228,11 +229,15 @@ export function GuideRunPage() {
           <RunTimelineReport events={report} />
         </Box>
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5}>
-          <Button component={RouterLink} to='/cabinet' variant='contained' startIcon={<ArrowBackIcon />}>
+          <Button component={RouterLink} to={paths.cabinet.root.url()} variant='contained' startIcon={<ArrowBackIcon />}>
             В кабинет
           </Button>
           {excursion ? (
-            <Button component={RouterLink} to={`/cabinet/excursions/${excursion.id}/reports`} variant='outlined'>
+            <Button
+              component={RouterLink}
+              to={paths.cabinet.excursions.reports.url({ id: excursion.id })}
+              variant='outlined'
+            >
               Все отчёты
             </Button>
           ) : null}
@@ -247,7 +252,7 @@ export function GuideRunPage() {
         <Alert severity='info' sx={{ mb: 2 }}>
           {error ?? 'Сессия недоступна.'}
         </Alert>
-        <Button component={RouterLink} to='/cabinet' startIcon={<ArrowBackIcon />}>
+        <Button component={RouterLink} to={paths.cabinet.root.url()} startIcon={<ArrowBackIcon />}>
           В кабинет
         </Button>
       </PageShell>
@@ -279,7 +284,7 @@ export function GuideRunPage() {
               }}
             >
               <Stack direction='row' spacing={1} sx={{ minWidth: 0, alignItems: 'center', flex: 1 }}>
-                <IconButton component={RouterLink} to='/cabinet' sx={{ flexShrink: 0 }}>
+                <IconButton component={RouterLink} to={paths.cabinet.root.url()} sx={{ flexShrink: 0 }}>
                   <ArrowBackIcon />
                 </IconButton>
                 <Typography variant='overline' color='secondary.main' noWrap sx={{ minWidth: 0 }}>

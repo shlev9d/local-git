@@ -6,6 +6,7 @@ import Typography from '@mui/material/Typography'
 import { Link as RouterLink, useLocation, useParams } from 'react-router-dom'
 import { useCabinetData } from '@pages/cabinet-list/model'
 import { PageShell } from '@shared/ui/page-shell'
+import { statsListBackUrl, type StatsLocationState } from '../lib'
 import { ReviewCard } from './review-card'
 
 export function ReviewsStatsPage() {
@@ -14,12 +15,8 @@ export function ReviewsStatsPage() {
   const { excursions, statsById } = useCabinetData()
   const excursion = id ? (excursions.find(item => item.id === id) ?? null) : null
   const stats = id ? (statsById[id] ?? null) : null
-  const statsSearch = (location.state as { statsSearch?: string } | null)?.statsSearch
-  const backTo = id
-    ? statsSearch
-      ? `/cabinet/excursions/${id}/stats?${statsSearch}`
-      : `/cabinet/excursions/${id}/stats`
-    : '/cabinet'
+  const statsQuery = (location.state as StatsLocationState | null)?.statsQuery
+  const backTo = statsListBackUrl(id, statsQuery)
 
   if (!id || !excursion || !stats) {
     return (

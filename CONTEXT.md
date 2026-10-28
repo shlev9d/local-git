@@ -15,7 +15,7 @@
 
 ### Маршруты
 
-- `/` → auth; `/cabinet` — список (+ одна active-сессия)
+- `/` → кабинет (если сессия) или login; `/cabinet` — список (+ одна active-сессия), только с Auth
 - `/cabinet/excursions/new` | `/:id` — редактор (в БД после Save)
 - `/cabinet/excursions/:id/stats` (+ `/reviews`, `/chronology`, `/:runId`) — без live
 - `/cabinet/runs/:runId` — гид; `/e/:runId` — visitor (live + 10 мин на отзыв)
@@ -64,7 +64,7 @@ type Place = {
 1. `gid.device_id` / review UI — не защита от накрутки.
 2. Знание UUID run = доступ visitor на время live/окна отзыва (QR и есть секрет).
 3. Storage `excursion-images` — public read по URL.
-4. Нет Error Boundary / автотестов; Save не атомарный.
+4. Нет автотестов; Save не атомарный. Route errorElement + 404 есть.
 5. Period на stats режет только список запусков.
 6. Visitor без Realtime — маяк/стоп с задержкой ~poll; при необходимости — реже poll / Realtime / rate limit RPC.
 
@@ -75,10 +75,16 @@ type Place = {
 
 **Дальше (приоритет):**
 1. Лого и название приложения
-2. Error Boundary / atomic Save
+2. Atomic Save
 3. По необходимости: period на reviews/chronology; FormInput в auth/review; Realtime или умнее poll у visitor
 
 ## История
+
+### 2026-10-28
+- Нейминг: `AuthProvider`/`useAuth` в `auth-provider`; пути — nested `paths.*` вместо `*Urls`.
+- `createBrowserRouter` + RouteObject; `errorElement` / 404; typed `statsQuery` в location.state stats.
+- Routing: `AppRoute` + guards; login → `state.from`; stats back через `statsListBackUrl`.
+- Маршруты по файлам (`auth` / `cabinet` / `visitor` / `legacy`); `/` учитывает сессию.
 
 ### 2026-10-23
 - Visitor mid-session: poll не сбрасывает UI на сетевой ошибке; «недоступна» только после 2× `null`; загрузка ждёт Auth.

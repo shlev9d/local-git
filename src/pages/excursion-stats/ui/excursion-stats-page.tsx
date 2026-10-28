@@ -17,7 +17,9 @@ import { Link as RouterLink, useParams, useSearchParams } from 'react-router-dom
 import type { ExcursionRunReport, ExcursionStats } from '@entities/excursion'
 import { useCabinetData } from '@pages/cabinet-list/model'
 import { formatDateTimeRange, formatDuration } from '@shared/lib/format-date'
+import { paths } from '@shared/routing/paths'
 import { PageShell } from '@shared/ui/page-shell'
+import { statsLocationState, statsQueryFromSearchParams } from '../lib'
 
 type StatsPeriod = 'week' | 'month' | 'all'
 
@@ -111,7 +113,7 @@ export function ExcursionStatsPage() {
         <Alert severity='warning' sx={{ mb: 2 }}>
           {!id ? 'Экскурсия не указана.' : 'Экскурсия не найдена.'}
         </Alert>
-        <Button component={RouterLink} to='/cabinet' startIcon={<ArrowBackIcon />}>
+        <Button component={RouterLink} to={paths.cabinet.root.url()} startIcon={<ArrowBackIcon />}>
           В кабинет
         </Button>
       </PageShell>
@@ -123,7 +125,8 @@ export function ExcursionStatsPage() {
   const totalPages = pageCount(reports.length, pageSize)
   const safePage = Math.min(page, totalPages)
   const reportsSlice = paginate(reports, safePage, pageSize)
-  const listSearch = searchParams.toString()
+  const listQuery = statsQueryFromSearchParams(searchParams)
+  const linkState = statsLocationState(listQuery)
   const showPagination = reports.length > pageSize
 
   const handlePeriod = (_: unknown, next: StatsPeriod | null) => {
@@ -146,7 +149,7 @@ export function ExcursionStatsPage() {
     <PageShell
       header={
         <Stack spacing={1} direction='row' sx={{ minWidth: 0, alignItems: 'center' }}>
-          <Button component={RouterLink} to='/cabinet' sx={{ flexShrink: 0 }} variant='outlined'>
+          <Button component={RouterLink} to={paths.cabinet.root.url()} sx={{ flexShrink: 0 }} variant='outlined'>
             <ArrowBackIcon />
           </Button>
           <Typography variant='overline' color='secondary.main' component='h1' noWrap sx={{ minWidth: 0 }}>
@@ -158,7 +161,7 @@ export function ExcursionStatsPage() {
       contentSx={{ display: 'flex', flexDirection: 'column' }}
     >
       <Box sx={{ flexShrink: 0 }}>
-        <SummaryStrip stats={stats} excursionId={id} listSearch={listSearch} />
+        <SummaryStrip stats={stats} excursionId={id} linkState={linkState} />
         <Divider sx={{ my: 1 }} />
         <ToggleButtonGroup
           exclusive
@@ -191,8 +194,8 @@ export function ExcursionStatsPage() {
                   <Box
                     key={item.run.id}
                     component={RouterLink}
-                    to={`/cabinet/excursions/${id}/stats/${item.run.id}`}
-                    state={listSearch ? { statsSearch: listSearch } : undefined}
+                    to={paths.cabinet.excursions.stats.run.url({ id, runId: item.run.id })}
+                    state={linkState}
                     sx={{
                       textDecoration: 'none',
                       color: 'inherit',
@@ -266,11 +269,11 @@ export function ExcursionStatsPage() {
 function SummaryStrip({
   stats,
   excursionId,
-  listSearch,
+  linkState,
 }: {
   stats: ExcursionStats
   excursionId: string
-  listSearch: string
+  linkState: ReturnType<typeof statsLocationState>
 }) {
   const chipSx = {
     border: 1,
@@ -285,7 +288,6 @@ function SummaryStrip({
     justifyContent: 'center',
     minWidth: 0,
   } as const
-  const linkState = listSearch ? { statsSearch: listSearch } : undefined
 
   return (
     <Box
@@ -306,7 +308,7 @@ function SummaryStrip({
       <Button
         variant='contained'
         component={RouterLink}
-        to={`/cabinet/excursions/${excursionId}/stats/reviews`}
+        to={paths.cabinet.excursions.stats.reviews.url({ id: excursionId })}
         state={linkState}
         startIcon={<ChatBubbleOutlineOutlinedIcon />}
       >
@@ -315,7 +317,7 @@ function SummaryStrip({
       <Button
         variant='contained'
         component={RouterLink}
-        to={`/cabinet/excursions/${excursionId}/stats/chronology`}
+        to={paths.cabinet.excursions.stats.chronology.url({ id: excursionId })}
         state={linkState}
         startIcon={<PlaceOutlinedIcon />}
       >

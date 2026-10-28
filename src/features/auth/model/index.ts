@@ -6,5 +6,5 @@ export {
   signUpWithEmail,
   updatePassword,
 } from './auth'
-export { AuthProvider, useAuthSession } from './auth-session'
+export { AuthProvider, useAuth } from './auth-provider'
 export { getAuthErrorMessage } from './errors'

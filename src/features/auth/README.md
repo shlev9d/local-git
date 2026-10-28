@@ -5,8 +5,8 @@
 ## Public API
 
 - `@features/auth` — barrel
-- `@features/auth/model` — signIn / signUp / signOut / reset, `AuthProvider`, `useAuthSession`
-- `@features/auth/ui` — `RequireAuth`, `AuthShell`
+- `@features/auth/model` — signIn / signUp / signOut / reset, `AuthProvider`, `useAuth`
+- `@features/auth/ui` — `RequireAuth`, `RequireGuest`, `AuthShell`
 
 Клиент: `@shared/api/supabase`.  
 Формы экранов — в `pages/*` (pages-first).

@@ -5,12 +5,13 @@ import Stack from '@mui/material/Stack'
 import TextField from '@mui/material/TextField'
 import { useState, type FormEvent } from 'react'
 import { Link as RouterLink, useNavigate } from 'react-router-dom'
-import { AuthShell, updatePassword, useAuthSession } from '@features/auth'
+import { AuthShell, updatePassword, useAuth } from '@features/auth'
+import { paths } from '@shared/routing/paths'
 import { PageLoading } from '@shared/ui/page-loading'
 
 export function ResetPasswordPage() {
   const navigate = useNavigate()
-  const { session, ready } = useAuthSession()
+  const { session, ready } = useAuth()
   const [password, setPassword] = useState('')
   const [passwordConfirm, setPasswordConfirm] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -40,7 +41,7 @@ export function ResetPasswordPage() {
       setError(nextError)
       return
     }
-    navigate('/cabinet', { replace: true })
+    navigate(paths.cabinet.root.url(), { replace: true })
   }
 
   if (!session) {
@@ -55,12 +56,12 @@ export function ResetPasswordPage() {
           </Alert>
           <Link
             component={RouterLink}
-            to='/auth/forgot-password'
+            to={paths.auth.forgotPassword.url()}
             variant='body2'
           >
             Забыли пароль?
           </Link>
-          <Link component={RouterLink} to='/auth/login' variant='body2'>
+          <Link component={RouterLink} to={paths.auth.login.url()} variant='body2'>
             Войти
           </Link>
         </Stack>
